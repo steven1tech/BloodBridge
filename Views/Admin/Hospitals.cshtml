@@ -1,0 +1,29 @@
+@model List<Hospital>
+@{
+    ViewData["Title"] = "Hospitals";
+    var units = (Dictionary<int, int>)ViewBag.UnitCounts;
+    var staff = (Dictionary<int, int>)ViewBag.StaffCounts;
+}
+<div class="page-head"><div><h3>@T("Hospitals")</h3><p>@T("Open a hospital to see everything about it, or download its full report.")</p></div>
+    <a asp-action="CreateHospital" class="btn btn-danger"><i class="bi bi-plus-lg"></i> @T("Create hospital")</a></div>
+<div class="card"><div class="card-body table-responsive">
+<table class="table table-hover align-middle"><thead><tr><th>@T("Hospital")</th><th>@T("License")</th><th>@T("Address")</th><th>@T("Units in stock")</th><th>@T("Staff")</th><th>@T("Status")</th><th></th></tr></thead><tbody>
+@foreach (var h in Model)
+{
+    <tr>
+        <td><a asp-action="HospitalDetails" asp-route-id="@h.Id"><b>@h.Name</b></a></td><td>@h.LicenseNumber</td><td>@h.Address</td>
+        <td>@(units.TryGetValue(h.Id, out var uc) ? uc : 0)</td>
+        <td>@(staff.TryGetValue(h.Id, out var sc) ? sc : 0)</td>
+        <td><span class="badge bg-@(h.IsVerified ? "success" : "warning")">@(h.IsVerified ? T("Active") : T("Suspended"))</span></td>
+        <td class="text-end"><div class="d-inline-flex gap-2">
+            <a asp-action="HospitalDetails" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">@T("Details")</a>
+            <a asp-action="DownloadReport" asp-route-id="@h.Id" class="btn btn-sm btn-outline-secondary" title="@T("Download Excel report")"><i class="bi bi-download"></i> @T("Report")</a>
+            <form asp-action="SetVerified" asp-route-id="@h.Id" asp-route-verified="@(!h.IsVerified)" method="post"
+                  data-confirm="@(h.IsVerified ? T("Suspend {0}? Its staff will be signed out and it will disappear from searches.", h.Name) : T("Approve {0}? Its staff will be able to log in.", h.Name))"
+                  data-confirm-title="@(h.IsVerified ? T("Suspend hospital") : T("Approve hospital"))" data-confirm-button="@(h.IsVerified ? T("Suspend") : T("Approve"))">
+                <button class="btn btn-sm @(h.IsVerified ? "btn-outline-danger" : "btn-success")">@(h.IsVerified ? T("Suspend") : T("Approve"))</button>
+            </form>
+        </div></td>
+    </tr>
+}
+</tbody></table></div></div>

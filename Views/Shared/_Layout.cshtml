@@ -1,0 +1,150 @@
+@inject AppDbContext Db
+@{
+    var unread = 0;
+    var newMessages = 0;       // رسايل Contact us الجديدة (للـ System Admin)
+    var pendingDonorReq = 0;   // طلبات المتبرعين المعلقة (لمدير المستشفى)
+    string? hospitalName = null;
+    if (User.Identity!.IsAuthenticated)
+    {
+        var uid = User.GetUserId();
+        var myNotes = Db.Notifications.Where(n => n.UserId == uid && !n.IsRead);
+        if (User.IsInRole(Roles.HospitalAdmin)) myNotes = NotificationService.WithoutBlood(myNotes);
+        unread = await myNotes.CountAsync();
+        var hid = User.GetHospitalId();
+        if (hid != null) hospitalName = await Db.Hospitals.Where(h => h.Id == hid).Select(h => h.Name).FirstOrDefaultAsync();
+        if (User.IsInRole(Roles.Admin)) newMessages = await Db.ContactMessages.CountAsync(m => m.Status == ContactStatus.New);
+        if (User.IsInRole(Roles.HospitalAdmin) && hid != null)
+            pendingDonorReq = await Db.DonorChangeRequests.CountAsync(r => r.HospitalId == hid && r.Status == ChangeStatus.Pending);
+    }
+
+    var routeController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var routeAction = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string c, string? a = null) =>
+        routeController == c && (a == null || routeAction == a) ? "active" : "";
+
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var isHospAdmin = User.IsInRole(Roles.HospitalAdmin);
+    var isManager = User.IsInRole(Roles.Manager);
+    var isStaff = User.IsInRole(Roles.Staff);
+    var isDonor = User.IsInRole(Roles.Donor);
+    var roleName = T(isAdmin ? "System Admin" : isHospAdmin ? "Hospital Admin" : isManager ? "Blood Bank Manager" : isStaff ? "Blood Bank Staff" : "Donor");
+
+    // قايمة المستخدمين الفرعية عند الـ System Admin: بتتفتح تلقائي لو إحنا جواها
+    var usersOpen = routeController == "Admin" && routeAction == "Users";
+    var currentFilter = (string?)Context.Request.Query["filter"] ?? "all";
+
+    var avatarUrl = User.GetAvatarUrl();
+    var fullName = User.GetFullName();
+    var initials = string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+}
+<!doctype html>
+<html lang="@(IsAr ? "ar" : "en")" dir="@(IsAr ? "rtl" : "ltr")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@T((ViewData["Title"] as string) ?? "") · @T("Blood Bridge")</title>
+    <partial name="_HeadCommon" />
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+        <a class="brand" asp-controller="Home" asp-action="Index"><partial name="_Brand" /></a>
+        <nav class="nav flex-column">
+            <a class="nav-link @Active("Home", "Index")" asp-controller="Home" asp-action="Index"><i class="bi bi-grid-1x2"></i> @T("Dashboard")</a>
+
+            @if (isAdmin)
+            {
+                <div class="nav-section">@T("Administration")</div>
+                <a class="nav-link nav-parent @(usersOpen ? "open-parent" : "")" data-bs-toggle="collapse" href="#usersMenu" role="button" aria-expanded="@(usersOpen ? "true" : "false")" aria-controls="usersMenu">
+                    <i class="bi bi-people"></i> @T("Users") <i class="bi bi-chevron-down chev"></i></a>
+                <div class="collapse @(usersOpen ? "show" : "")" id="usersMenu">
+                    <div class="nav-sub">
+                    @foreach (var g in UserGroups.All)
+                    {
+                        <a class="nav-sub-link @(usersOpen && currentFilter == g.Key ? "active" : "")" asp-controller="Admin" asp-action="Users" asp-route-filter="@g.Key"><i class="bi @g.Icon"></i> @T(g.Label)</a>
+                    }
+                    </div>
+                </div>
+                <a class="nav-link @Active("Admin", "Hospitals")" asp-controller="Admin" asp-action="Hospitals"><i class="bi bi-hospital"></i> @T("Hospitals")</a>
+                <a class="nav-link @Active("Admin", "DonorRequests")" asp-controller="Admin" asp-action="DonorRequests"><i class="bi bi-person-lines-fill"></i> @T("Donor requests")</a>
+                <a class="nav-link @Active("Admin", "Messages")" asp-controller="Admin" asp-action="Messages"><i class="bi bi-chat-dots"></i> @T("Messages") @if (newMessages > 0) { <span class="nav-count">@newMessages</span> }</a>
+                <a class="nav-link @Active("Admin", "ActivityLog")" asp-controller="Admin" asp-action="ActivityLog"><i class="bi bi-clock-history"></i> @T("Activity log")</a>
+            }
+            @if (isHospAdmin)
+            {
+                <div class="nav-section">@T("My hospital")</div>
+                <a class="nav-link @Active("Hospital", "Profile")" asp-controller="Hospital" asp-action="Profile"><i class="bi bi-building"></i> @T("Hospital profile")</a>
+                <a class="nav-link @Active("Hospital", "Staff")" asp-controller="Hospital" asp-action="Staff"><i class="bi bi-person-badge"></i> @T("Manage staff")</a>
+                <a class="nav-link @Active("Hospital", "DonorRequests")" asp-controller="Hospital" asp-action="DonorRequests"><i class="bi bi-person-lines-fill"></i> @T("Donor requests") @if (pendingDonorReq > 0) { <span class="nav-count">@pendingDonorReq</span> }</a>
+                <a class="nav-link @Active("Hospital", "Activity")" asp-controller="Hospital" asp-action="Activity"><i class="bi bi-clock-history"></i> @T("Activity log")</a>
+            }
+            @if (isManager || isStaff)
+            {
+                <div class="nav-section">@T("Blood bank")</div>
+                <a class="nav-link @Active("Inventory")" asp-controller="Inventory" asp-action="Index"><i class="bi bi-droplet-half"></i> @T("Blood inventory")</a>
+                <a class="nav-link @Active("Requests")" asp-controller="Requests" asp-action="Index"><i class="bi bi-clipboard2-pulse"></i> @T("Blood requests")</a>
+                <a class="nav-link @Active("Search")" asp-controller="Search" asp-action="Index"><i class="bi bi-geo-alt"></i> @T("Availability search")</a>
+                <div class="nav-section">@T("Transfers & donors")</div>
+                <a class="nav-link @Active("Transfers", "Outgoing")" asp-controller="Transfers" asp-action="Outgoing"><i class="bi bi-box-arrow-up-right"></i> @T("Outgoing transfers")</a>
+                <a class="nav-link @Active("Transfers", "Incoming")" asp-controller="Transfers" asp-action="Incoming"><i class="bi bi-box-arrow-in-down-left"></i> @T("Incoming transfers")</a>
+                <a class="nav-link @Active("Donations")" asp-controller="Donations" asp-action="Index"><i class="bi bi-heart-pulse"></i> @T("Donor invitations")</a>
+                <a class="nav-link @Active("Caravans")" asp-controller="Caravans" asp-action="Index"><i class="bi bi-truck"></i> @T("Donation caravans")</a>
+            }
+            @if (isDonor)
+            {
+                <div class="nav-section">@T("Donating")</div>
+                <a class="nav-link @Active("Donor", "Requests")" asp-controller="Donor" asp-action="Requests"><i class="bi bi-envelope-heart"></i> @T("Donation requests")</a>
+                <a class="nav-link @Active("Donor", "Caravans")" asp-controller="Donor" asp-action="Caravans"><i class="bi bi-truck"></i> @T("Donation caravans")</a>
+                <a class="nav-link @Active("Donor", "Hospitals")" asp-controller="Donor" asp-action="Hospitals"><i class="bi bi-geo-alt"></i> @T("Nearby hospitals")</a>
+                <a class="nav-link @Active("Donor", "History")" asp-controller="Donor" asp-action="History"><i class="bi bi-journal-check"></i> @T("Donation history")</a>
+                <a class="nav-link @Active("Donor", "Profile")" asp-controller="Donor" asp-action="Profile"><i class="bi bi-person-vcard"></i> @T("My health profile")</a>
+            }
+            @if (isAdmin || isHospAdmin || isManager || isStaff)
+            {
+                <a class="nav-link @Active("Reports")" asp-controller="Reports" asp-action="Index"><i class="bi bi-bar-chart-line"></i> @T("Reports")</a>
+            }
+            <div class="nav-section">@T("Account")</div>
+            <a class="nav-link @Active("Notifications")" asp-controller="Notifications" asp-action="Index"><i class="bi bi-bell"></i> Notifications @if (unread > 0) { <span class="nav-count">@unread</span> }</a>
+            <a class="nav-link @Active("Account", "Profile")" asp-controller="Account" asp-action="Profile"><i class="bi bi-person-circle"></i> @T("Profile")</a>
+            <a class="nav-link @Active("Home", "Help")" asp-controller="Home" asp-action="Help"><i class="bi bi-question-circle"></i> @T("Help & privacy")</a>
+            @if (!isAdmin)
+            {
+                <a class="nav-link @Active("Contact")" asp-controller="Contact" asp-action="Index"><i class="bi bi-headset"></i> @T("Contact us")</a>
+            }
+        </nav>
+        <div class="sidebar-user">
+            @if (avatarUrl != null) { <img class="avatar" src="@avatarUrl" alt="" /> } else { <div class="avatar">@initials</div> }
+            <div class="who"><b>@fullName</b><span>@roleName</span></div>
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button class="icon-btn" title="@T("Logout")" aria-label="@T("Logout")"><i class="bi bi-box-arrow-right"></i></button>
+            </form>
+        </div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+
+    <div class="main">
+        <header class="topbar">
+            <button class="icon-btn mobile-only" id="menuToggle" aria-label="@T("Open menu")"><i class="bi bi-list fs-5"></i></button>
+            <div class="where"><i class="bi @(hospitalName != null ? "bi-hospital" : "bi-droplet-fill")"></i><span>@(hospitalName ?? roleName)</span></div>
+            <div class="spacer"></div>
+            <a class="icon-btn lang-toggle" href="/Language/Set?lang=@(IsAr ? "en" : "ar")&returnUrl=@Uri.EscapeDataString(Context.Request.Path + Context.Request.QueryString)" title="@(IsAr ? "English" : "العربية")" aria-label="@(IsAr ? "English" : "العربية")">@(IsAr ? "EN" : "ع")</a>
+            <button class="icon-btn theme-toggle" data-theme-toggle title="@T("Light / dark mode")" aria-label="@T("Toggle dark mode")">
+                <i class="bi bi-moon-stars icon-light"></i><i class="bi bi-sun icon-dark"></i>
+            </button>
+            <a class="icon-btn" asp-controller="Notifications" asp-action="Index" title="@T("Notifications")" aria-label="@T("Notifications")">
+                <i class="bi bi-bell"></i>@if (unread > 0) { <span class="icon-count">@unread</span> }
+            </a>
+        </header>
+        <main class="content">
+            <partial name="_Alerts" />
+            @RenderBody()
+        </main>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+<partial name="_BackToTop" />
+</body>
+</html>

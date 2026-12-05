@@ -1,0 +1,152 @@
+@model RequestDetailsVM
+@{
+    ViewData["Title"] = "Request details";
+    var r = Model.Request;
+    var canAct = User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Staff);
+    var isManager = User.IsInRole(Roles.Manager);
+    var markers = Model.Hospitals.Select(h => new { name = h.Hospital.Name, lat = h.Hospital.Latitude, lng = h.Hospital.Longitude, info = T("{0} units · {1} km", h.Quantity, h.DistanceKm), kind = "hospital" })
+        .Concat(Model.Donors.Select(d => new { name = T("Donor: {0}", d.Donor.User!.FullName), lat = d.Donor.Latitude!.Value, lng = d.Donor.Longitude!.Value, info = T("{0} km", d.DistanceKm), kind = "donor" }));
+}
+<div class="page-head">
+    <div>
+        <h3>@T("Request #{0}", r.Id) <span class="blood-pill ms-1">@T(r.BloodGroup.Label())</span> <span class="fs-6 text-muted ms-1"><i class="bi @r.Component.Icon()"></i> @T(r.Component.Label())</span></h3>
+        <p>@T("Fulfilled") <b>@r.FulfilledQuantity / @r.Quantity</b> @T("units ·")
+            <span class="badge bg-@r.Urgency.Color()">@T(r.Urgency)</span>
+            <span class="badge bg-@r.Status.Color()">@T(r.Status.Label())</span>
+            @if (!string.IsNullOrEmpty(r.Reason)) { <span> · @r.Reason</span> }</p>
+        <p class="small">Requested by @r.RequestedBy
+            @if (r.RequiredBy != null) { <span> @T("· required by") <span class="deadline @(r.IsOpen ? UnitUi.DeadlineClass(r.RequiredBy) : "")">@r.RequiredBy.Value.ToString("dd MMM yyyy HH:mm")</span>@if (r.IsOpen) { <span> (@T(UnitUi.DeadlineText(r.RequiredBy)))</span> }</span> }</p>
+    </div>
+    @if ((r.IsOpen || r.Status == RequestStatus.PendingApproval) && canAct)
+    {
+        <form asp-action="Cancel" asp-route-id="@r.Id" method="post" data-confirm="@T("Cancel this blood request?")" data-confirm-title="@T("Cancel request")" data-confirm-button="@T("Cancel request")"><button class="btn btn-outline-danger">@T("Cancel request")</button></form>
+    }
+</div>
+
+@if (r.Status == RequestStatus.PendingApproval)
+{
+    <div class="warn-banner warn"><i class="bi bi-hourglass-split"></i>
+        <div class="flex-grow-1"><b>@T("Waiting for manager approval")</b>
+            <div class="small">@T("Searching for supply starts after a blood bank manager approves this request.")</div>
+            @if (isManager)
+            {
+                <div class="d-flex gap-2 mt-2">
+                    <form asp-action="Approve" asp-route-id="@r.Id" method="post"><button class="btn btn-sm btn-success">@T("Approve")</button></form>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#rejectModal">@T("Reject")</button>
+                </div>
+            }
+        </div></div>
+    @if (isManager)
+    {
+        <div class="modal fade" id="rejectModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <form asp-action="Reject" asp-route-id="@r.Id" method="post">
+                <div class="modal-header"><h5 class="modal-title">@T("Reject request #{0}", r.Id)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body"><label class="form-label" for="reason">@T("Reason (shown to {0})", r.RequestedBy)</label><textarea id="reason" name="reason" class="form-control" rows="3"></textarea></div>
+                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@T("Cancel")</button><button class="btn btn-danger">@T("Reject request")</button></div>
+            </form></div></div></div>
+    }
+}
+else if (r.Status == RequestStatus.Rejected)
+{
+    <div class="warn-banner bad"><i class="bi bi-x-octagon-fill"></i><div><b>@T("Rejected by {0}", r.ReviewedBy)</b>
+        @if (!string.IsNullOrEmpty(r.RejectReason)) { <div class="small">@T("Reason: {0}", r.RejectReason)</div> }</div></div>
+}
+else if (r.Status == RequestStatus.Expired)
+{
+    <div class="warn-banner warn"><i class="bi bi-clock-history"></i><div><b>@T("This request passed its required-by time and was closed.")</b></div></div>
+}
+
+@if (r.IsOpen)
+{
+    <div class="card mb-4"><div class="card-body">
+        <div id="map"></div>
+        <div class="small text-muted mt-2"><span class="me-3"><i class="bi bi-circle-fill" style="color:#0F9D6B"></i> @T("Your hospital")</span><span class="me-3"><i class="bi bi-circle-fill" style="color:#C8102E"></i> @T("Hospitals with stock")</span><span><i class="bi bi-circle-fill" style="color:#1B63C6"></i> @T("Eligible donors")</span></div>
+    </div></div>
+
+    <div class="card mb-4"><div class="card-body table-responsive">
+        <h5>@T("Nearest hospitals with {0} {1}", r.BloodGroup.Label(), r.Component.Label())</h5>
+        @if (Model.Needed == 0) { <div class="alert alert-info py-2">@T("Active transfers already cover the remaining units of this request.")</div> }
+        @if (!Model.Hospitals.Any()) { <div class="empty-state"><i class="bi bi-hospital"></i>@T("No hospital has this product in range.")</div> }
+        else
+        {
+            <table class="table table-hover align-middle"><thead><tr><th>@T("Hospital")</th><th>@T("Distance")</th><th>@T("Available")</th><th></th></tr></thead><tbody>
+            @foreach (var h in Model.Hospitals)
+            {
+                var maxQty = Math.Min(Model.Needed, h.Quantity);
+                <tr><td><b>@h.Hospital.Name</b><div class="small text-muted">@h.Hospital.Address · @h.Hospital.Phone</div></td>
+                    <td class="dist">@T("{0} km", h.DistanceKm)</td><td>@T("{0} units", h.Quantity)</td>
+                    <td class="text-end">
+                    @if (canAct && maxQty > 0)
+                    {
+                        <form asp-controller="Transfers" asp-action="Send" method="post" class="d-inline-flex gap-2">
+                            <input type="hidden" name="requestId" value="@r.Id" />
+                            <input type="hidden" name="supplierId" value="@h.Hospital.Id" />
+                            <input type="number" name="quantity" min="1" max="@maxQty" value="@maxQty" class="form-control form-control-sm" style="width:80px" aria-label="@T("Units")" />
+                            <button class="btn btn-sm btn-danger">@T("Request")</button>
+                        </form>
+                    }
+                    </td></tr>
+            }
+            </tbody></table>
+        }
+    </div></div>
+
+    <div class="card mb-4"><div class="card-body table-responsive">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+            <h5 class="mb-0">@T("Nearby eligible donors ({0})", r.BloodGroup.Label())</h5>
+            @if (canAct)
+            {
+                <form asp-action="SendToAllDonors" method="post" class="d-flex gap-2 align-items-center"
+                      data-confirm="@T("Send this request to every eligible {0} donor in the chosen distance? Donors still in their waiting period are skipped automatically.", r.BloodGroup.Label())"
+                      data-confirm-title="@T("Send to all donors")" data-confirm-button="@T("Send to all")">
+                    <input type="hidden" name="requestId" value="@r.Id" />
+                    <select name="radiusKm" class="form-select form-select-sm" style="width:auto" aria-label="@T("Distance")">
+                        <option value="10">@T("10 km")</option><option value="25">@T("25 km")</option><option value="50" selected>@T("50 km")</option><option value="100">@T("100 km")</option><option value="300">@T("300 km")</option>
+                    </select>
+                    <button class="btn btn-sm btn-danger"><i class="bi bi-megaphone-fill"></i> @T("Send to all donors")</button>
+                </form>
+            }
+        </div>
+        <div class="small text-muted mb-2">@T("Donors in their waiting period are never listed or contacted.")</div>
+        @if (!Model.Donors.Any()) { <div class="empty-state"><i class="bi bi-people"></i>@T("No new eligible donors within 50 km.")</div> }
+        else
+        {
+            <table class="table table-hover align-middle"><thead><tr><th>@T("Donor")</th><th>@T("Distance")</th><th></th></tr></thead><tbody>
+            @foreach (var d in Model.Donors)
+            {
+                <tr><td><b>@(d.Donor.User!.FullName)</b></td><td class="dist">@T("{0} km", d.DistanceKm)</td>
+                    <td class="text-end">@if (canAct) { <form asp-action="InviteDonor" method="post">
+                        <input type="hidden" name="requestId" value="@r.Id" /><input type="hidden" name="donorId" value="@d.Donor.Id" />
+                        <button class="btn btn-sm btn-outline-danger">@T("Invite to donate")</button></form> }</td></tr>
+            }
+            </tbody></table>
+        }
+    </div></div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+        <h5>@T("Transfer requests")</h5>
+        @if (!Model.Transfers.Any()) { <div class="text-muted">@T("None yet.")</div> }
+        @foreach (var t in Model.Transfers)
+        {
+            <div class="timeline-row"><span><b>@(t.SupplyingHospital!.Name)</b><div class="small text-muted">@T("{0} units · {1} km", t.Quantity, t.DistanceKm)</div></span><span class="badge bg-@t.Status.Color() align-self-center">@T(t.Status)</span></div>
+        }
+    </div></div></div>
+    <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+        <h5>@T("Donation invitations ({0})", Model.Donations.Count)</h5>
+        @if (!Model.Donations.Any()) { <div class="text-muted">@T("None yet.")</div> }
+        @foreach (var d in Model.Donations.Take(12))
+        {
+            <div class="timeline-row"><span><b>@(d.Donor!.User!.FullName)</b><div class="small text-muted">@T("{0} km", d.DistanceKm)</div></span><span class="badge bg-@d.Status.Color() align-self-center">@T(d.Status)</span></div>
+        }
+        @if (Model.Donations.Count > 12) { <div class="small text-muted pt-2">@T("…and {0} more in", (Model.Donations.Count - 12)) <a asp-controller="Donations" asp-action="Index">@T("Donor invitations")</a>.</div> }
+    </div></div></div>
+</div>
+
+@section Scripts {
+    @if (r.IsOpen)
+    {
+        <script>drawMap(@Model.Lat, @Model.Lng, @Html.Raw(System.Text.Json.JsonSerializer.Serialize(markers)), { youLabel: @J("Your hospital") });</script>
+    }
+}

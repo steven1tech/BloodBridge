@@ -1,0 +1,105 @@
+@model ProfilePageVM
+@{
+    ViewData["Title"] = "Profile";
+    var name = User.GetFullName();
+    var initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+    var d = Model.Donor;
+    var avatarUrl = User.GetAvatarUrl();
+}
+<div class="page-head"><div><h3>@T("My profile")</h3><p>@T("Your account details, contact information and security.")</p></div></div>
+
+<div class="row g-3">
+    @* ---------- العمود الأيسر: الكارت الشخصي ---------- *@
+    <div class="col-lg-4">
+        <div class="card profile-card mb-3">
+            <div class="profile-cover"></div>
+            @if (avatarUrl != null) { <img class="profile-avatar" src="@avatarUrl" alt="@name" /> } else { <div class="profile-avatar">@initials</div> }
+            <div class="profile-body">
+                <h4 class="mb-1">@name</h4>
+                <div class="avatar-actions mb-3">
+                    <form asp-action="UploadAvatar" method="post" enctype="multipart/form-data" class="d-inline">
+                        <label class="btn btn-sm btn-outline-secondary mb-0"><i class="bi bi-camera"></i> @(avatarUrl == null ? T("Add picture") : T("Change picture"))
+                            <input type="file" name="avatar" accept="image/png,image/jpeg,image/webp" hidden onchange="this.form.submit()" /></label>
+                    </form>
+                    @if (avatarUrl != null)
+                    {
+                        <form asp-action="RemoveAvatar" method="post" class="d-inline"><button class="btn btn-sm btn-link text-danger">@T("Remove")</button></form>
+                    }
+                    <div class="form-text">@T("JPG, PNG or WEBP, up to 2 MB.")</div>
+                </div>
+                <div class="d-flex justify-content-center gap-2 flex-wrap mb-3">
+                    <span class="chip"><i class="bi bi-person-badge"></i> @T(Model.RoleLabel)</span>
+                    <span class="badge bg-@(Model.IsActive ? "success" : "secondary") align-self-center">@(Model.IsActive ? T("Active") : T("Disabled"))</span>
+                </div>
+
+                <div class="info-list">
+                    <div class="info-row"><i class="bi bi-envelope"></i><div><small>@T("Email")</small><b class="ltr">@Model.Email</b></div></div>
+                    <div class="info-row"><i class="bi bi-telephone"></i><div><small>@T("Phone")</small><b class="ltr">@(string.IsNullOrEmpty(Model.Edit.Phone) ? "—" : Model.Edit.Phone)</b></div></div>
+                    @if (Model.HospitalName != null)
+                    {
+                        <div class="info-row"><i class="bi bi-hospital"></i><div><small>@T("Hospital")</small><b>@Model.HospitalName</b>
+                            @if (!string.IsNullOrEmpty(Model.HospitalAddress)) { <div class="small text-muted">@Model.HospitalAddress</div> }</div></div>
+                    }
+                    <div class="info-row"><i class="bi bi-gender-ambiguous"></i><div><small>@T("Gender")</small><b>@T(Model.Gender.ToString())</b></div></div>
+                    <div class="info-row"><i class="bi bi-calendar-event"></i><div><small>@T("Member since")</small><b><time data-utc="@Model.CreatedAt.Iso()">@Model.CreatedAt.ToString("dd MMM yyyy")</time></b></div></div>
+                </div>
+            </div>
+        </div>
+
+        @if (d != null)
+        {
+            <div class="card"><div class="card-body">
+                <div class="card-title-row"><h5>@T("Donor summary")</h5><a asp-controller="Donor" asp-action="Profile" class="small">@T("Edit health profile")</a></div>
+                <div class="text-center mb-3"><span class="blood-pill big">@T(d.BloodGroup.Label())</span></div>
+                <div class="mini-stats">
+                    <div class="mini-stat"><b>@d.Age</b><span>@T("Age")</span></div>
+                    <div class="mini-stat"><b>@Model.DonationsCompleted</b><span>@T("Donations completed")</span></div>
+                    <div class="mini-stat"><b class="fs-6">@(d.LastDonationDate?.ToString("dd MMM yyyy") ?? "—")</b><span>@T("Last donation")</span></div>
+                    <div class="mini-stat"><b class="fs-6">@(d.InCooldown ? d.NextEligibleDate!.Value.ToString("dd MMM yyyy") : T("Ready now"))</b><span>@T("Next donation")</span></div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 justify-content-center mt-3">
+                    <span class="chip"><i class="bi @(d.IsAvailable ? "bi-toggle-on" : "bi-toggle-off")"></i> @(d.IsAvailable ? T("Available") : T("Paused"))</span>
+                    <span class="chip"><i class="bi bi-geo-alt"></i> @(d.Latitude != null ? T("Location saved") : T("No location yet"))</span>
+                </div>
+            </div></div>
+        }
+    </div>
+
+    @* ---------- العمود الأيمن: تعديل البيانات + الأمان ---------- *@
+    <div class="col-lg-8">
+        <div class="card mb-3"><div class="card-body">
+            <div class="card-title-row"><h5><i class="bi bi-person-lines-fill me-2 text-danger"></i>@T("Personal information")</h5></div>
+            <form asp-action="Profile" method="post">
+                <partial name="_ValidationSummary" />
+                <div class="row g-3">
+                    <div class="col-md-6"><label asp-for="Edit.FullName" class="form-label"></label><input asp-for="Edit.FullName" class="form-control" autocomplete="name" /></div>
+                    <div class="col-md-6"><label asp-for="Edit.Phone" class="form-label"></label><input asp-for="Edit.Phone" class="form-control" type="tel" autocomplete="tel" /></div>
+                    <div class="col-md-6">
+                        <label class="form-label">@T("Gender")</label>
+                        <input class="form-control" value="@T(Model.Gender.ToString())" disabled />
+                        <div class="form-text">@T("Gender is chosen once when the account is created and can't be changed.")</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">@T("Email")</label>
+                        <input class="form-control" value="@Model.Email" disabled />
+                        <div class="form-text">@T("Your email is your sign-in name, so it can't be changed here.")</div>
+                    </div>
+                </div>
+                <button class="btn btn-danger mt-4"><i class="bi bi-check2"></i> @T("Save changes")</button>
+            </form>
+        </div></div>
+
+        <div class="card"><div class="card-body">
+            <div class="card-title-row"><h5><i class="bi bi-shield-lock me-2 text-danger"></i>@T("Security")</h5></div>
+            <p class="text-muted small mb-3">@T("Use a strong password you don't use anywhere else. It needs at least 6 characters and a number.")</p>
+            <form asp-action="ChangePassword" method="post" autocomplete="off">
+                <div class="row g-3">
+                    <div class="col-12"><label class="form-label" for="currentPassword">@T("Current password")</label><input class="form-control" type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" required /></div>
+                    <div class="col-md-6"><label class="form-label" for="newPassword">@T("New password")</label><input class="form-control" type="password" id="newPassword" name="newPassword" autocomplete="new-password" required /></div>
+                    <div class="col-md-6"><label class="form-label" for="confirmPassword">@T("Confirm new password")</label><input class="form-control" type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" required /></div>
+                </div>
+                <button class="btn btn-outline-secondary mt-4"><i class="bi bi-key"></i> @T("Change password")</button>
+            </form>
+        </div></div>
+    </div>
+</div>

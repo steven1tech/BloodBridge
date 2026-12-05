@@ -1,0 +1,10 @@
+@{
+    ViewData["Title"] = "Page not found"; Layout = "_AuthLayout";
+    int code = ViewBag.Code ?? 404;
+}
+<div class="text-center">
+    <div class="display-3 fw-bold" style="color:var(--bb-accent)">@code</div>
+    <h2>@(code == 404 ? T("Page not found") : code == 403 ? T("Access denied") : T("Something went wrong"))</h2>
+    <p class="text-muted">@(code == 404 ? T("The page you're looking for doesn't exist or was moved.") : T("You don't have permission to open this page."))</p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-danger">@T("Back to dashboard")</a>
+</div>

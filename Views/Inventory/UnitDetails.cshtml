@@ -1,0 +1,52 @@
+@model BloodUnit
+@{ ViewData["Title"] = "Unit " + Model.UnitNumber; var u = Model; }
+<div class="page-head">
+    <div><h3>@u.UnitNumber <span class="badge bg-@u.Status.Color() align-middle ms-1">@T(u.Status)</span></h3>
+        <p><span class="blood-pill">@T(u.BloodGroup.Label())</span> <i class="bi @u.Component.Icon() ms-2"></i> @T(u.Component.Label())</p></div>
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> @T("Back to inventory")</a>
+</div>
+
+@if (u.Status == UnitStatus.Available && u.IsExpired)
+{
+    <div class="warn-banner bad"><i class="bi bi-x-octagon-fill"></i><div><b>@T("This unit has expired")</b><div class="small">@T("It must not be used. Please discard it.")</div></div></div>
+}
+else if (u.Status == UnitStatus.Available && u.IsExpiringSoon)
+{
+    <div class="warn-banner warn"><i class="bi bi-hourglass-split"></i><div><b>@T("Expires soon: {0}", u.ExpText())</b><div class="small">@T("Use or transfer this unit first.")</div></div></div>
+}
+
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card h-100"><div class="card-body">
+        <h5>@T("Unit details")</h5>
+        <dl class="kv">
+            <dt>@T("Unit number")</dt><dd>@u.UnitNumber</dd>
+            <dt>@T("Product")</dt><dd>@T(u.Component.Label())</dd>
+            <dt>@T("Blood group")</dt><dd>@T(u.BloodGroup.Label())</dd>
+            <dt>@T("Volume")</dt><dd>@T("{0} ml", u.VolumeMl)</dd>
+            <dt>@T("Collected on")</dt><dd>@u.CollectedAt.ToString("dd MMM yyyy")</dd>
+            <dt>@T("Expiry date")</dt><dd>@u.ExpiryDate.ToString("dd MMM yyyy") · <span class="exp @u.ExpClass()">@T(u.ExpText())</span></dd>
+            <dt>@T("Status")</dt><dd><span class="badge bg-@u.Status.Color()">@T(u.Status)</span></dd>
+            <dt>@T("Added to system")</dt><dd><time data-utc="@u.CreatedAt.Iso()">@T("{0} UTC", u.CreatedAt.ToString("g"))</time></dd>
+            @if (!string.IsNullOrEmpty(u.Notes)) { <dt>@T("Notes")</dt><dd>@T(u.Notes ?? "")</dd> }
+        </dl>
+    </div></div></div>
+    <div class="col-lg-5"><div class="card h-100"><div class="card-body">
+        <h5>@T("Origin")</h5>
+        <dl class="kv">
+            @if (u.Donor != null) { <dt>@T("Donor")</dt><dd>@u.Donor.User?.FullName (@T(u.Donor.BloodGroup.Label()))</dd> }
+            else { <dt>@T("Donor")</dt><dd class="text-muted">@T("Not linked to a donor")</dd> }
+            @if (u.TransferRequest != null) { <dt>@T("Transferred from")</dt><dd>@T("{0} (transfer #{1})", u.TransferRequest.SupplyingHospital?.Name, u.TransferRequest.Id)</dd> }
+        </dl>
+        @if (u.Status == UnitStatus.Available)
+        {
+            <hr />
+            <div class="d-flex gap-2 flex-wrap">
+                @if (!u.IsExpired)
+                {
+                    <form asp-action="MarkUsed" asp-route-id="@u.Id" method="post" data-confirm="@T("Mark this unit as used for a patient?")" data-confirm-title="@T("Use this unit")" data-confirm-button="@T("Mark as used")"><button class="btn btn-primary">@T("Mark as used")</button></form>
+                }
+                <form asp-action="Discard" asp-route-id="@u.Id" method="post" data-confirm="@T("Discard this unit? It will be removed from stock.")" data-confirm-title="@T("Discard unit")" data-confirm-button="@T("Discard")"><button class="btn btn-outline-danger">@T("Discard")</button></form>
+            </div>
+        }
+    </div></div></div>
+</div>

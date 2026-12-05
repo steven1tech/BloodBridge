@@ -1,0 +1,139 @@
+@model AdminDashboardVM
+@{
+    ViewData["Title"] = "Dashboard";
+    var suspended = Model.Hospitals.Where(h => !h.Hospital.IsVerified).ToList();
+    var maxGroup = Math.Max(1, Model.StockByGroup.Values.Max());
+    var maxRole = Math.Max(1, Model.Roles.Max(r => r.Count));
+    var shownHospitals = Model.Hospitals.Take(8).ToList();
+}
+
+<div class="admin-hero">
+    <div>
+        <span class="pulse">@T("System is running")</span>
+        <h3>@T("System overview")</h3>
+        <p>@T("Everything across all hospitals and donors, in one place.")</p>
+    </div>
+    <div class="quick-actions">
+        <a asp-controller="Admin" asp-action="Messages" class="btn btn-outline-secondary"><i class="bi bi-chat-dots"></i> @T("Messages")@if (Model.NewMessages > 0) { <span class="badge bg-danger ms-1">@Model.NewMessages</span> }</a>
+        <a asp-controller="Admin" asp-action="CreateHospital" class="btn btn-danger"><i class="bi bi-hospital"></i> @T("Create hospital")</a>
+        <a asp-controller="Admin" asp-action="Users" class="btn btn-outline-secondary"><i class="bi bi-people"></i> @T("Manage users")</a>
+        <a asp-controller="Reports" asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-bar-chart-line"></i> @T("Reports")</a>
+    </div>
+</div>
+
+@if (suspended.Any())
+{
+    <div class="warn-banner warn">
+        <i class="bi bi-pause-circle-fill"></i>
+        <div class="flex-grow-1">
+            <b>@T("{0} hospital(s) are suspended", suspended.Count)</b>
+            <div class="small">@T("Their staff can't sign in and they don't appear in searches. Open a hospital to approve it again.")</div>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+            @foreach (var h in suspended)
+            {
+                <a class="chip" asp-controller="Admin" asp-action="HospitalDetails" asp-route-id="@h.Hospital.Id">@h.Hospital.Name</a>
+            }
+            </div>
+        </div>
+    </div>
+}
+
+@* ---------- الأرقام الرئيسية ---------- *@
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2"><a class="stat-link" asp-controller="Admin" asp-action="Users"><div class="card stat tone-primary">
+        <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+        <div><div class="label">@T("Users")</div><div class="value">@Model.TotalUsers</div><div class="sub">@T("{0} active", Model.ActiveUsers)</div></div></div></a></div>
+    <div class="col-6 col-md-4 col-xl-2"><a class="stat-link" asp-controller="Admin" asp-action="Hospitals"><div class="card stat tone-success">
+        <div class="stat-icon"><i class="bi bi-hospital-fill"></i></div>
+        <div><div class="label">@T("Hospitals")</div><div class="value">@Model.ActiveHospitals</div><div class="sub">@T("{0} suspended", suspended.Count)</div></div></div></a></div>
+    <div class="col-6 col-md-4 col-xl-2"><a class="stat-link" asp-controller="Admin" asp-action="Users" asp-route-filter="donor"><div class="card stat tone-info">
+        <div class="stat-icon"><i class="bi bi-heart-pulse-fill"></i></div>
+        <div><div class="label">@T("Donors")</div><div class="value">@Model.Donors</div><div class="sub">@T("{0} donations completed", Model.CompletedDonations)</div></div></div></a></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="card stat tone-danger">
+        <div class="stat-icon"><i class="bi bi-droplet-fill"></i></div>
+        <div><div class="label">@T("Units in stock")</div><div class="value">@Model.UnitsInStock</div><div class="sub">@T("{0} expiring soon", Model.ExpiringSoon)</div></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="card stat @(Model.EmergencyRequests > 0 ? "tone-danger" : "tone-warning")">
+        <div class="stat-icon"><i class="bi bi-clipboard2-pulse-fill"></i></div>
+        <div><div class="label">@T("Open blood requests")</div><div class="value">@Model.OpenRequests</div><div class="sub">@T("{0} emergency", Model.EmergencyRequests)</div></div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="card stat tone-primary">
+        <div class="stat-icon"><i class="bi bi-arrow-left-right"></i></div>
+        <div><div class="label">@T("Transfers in progress")</div><div class="value">@Model.TransfersInFlight</div><div class="sub">@T("{0} upcoming caravans", Model.UpcomingCaravans)</div></div></div></div>
+</div>
+
+@* ---------- المستشفيات + المستخدمين حسب الدور ---------- *@
+<div class="row g-3 mb-4">
+    <div class="col-xl-8"><div class="card h-100"><div class="card-body table-responsive">
+        <div class="card-title-row"><h5>@T("Hospitals at a glance")</h5><a asp-controller="Admin" asp-action="Hospitals" class="small">@T("View all")</a></div>
+        <table class="table table-hover align-middle" data-no-search>
+            <thead><tr><th>@T("Hospital")</th><th>@T("Status")</th><th class="text-center">@T("Units in stock")</th><th class="text-center">@T("Expiring soon")</th><th class="text-center">@T("Open requests")</th><th class="text-center">@T("Staff")</th></tr></thead>
+            <tbody>
+            @foreach (var r in shownHospitals)
+            {
+                <tr>
+                    <td><a asp-controller="Admin" asp-action="HospitalDetails" asp-route-id="@r.Hospital.Id" class="hosp-name">@r.Hospital.Name</a><div class="small dim">@r.Hospital.Address</div></td>
+                    <td><span class="badge bg-@(r.Hospital.IsVerified ? "success" : "warning")">@(r.Hospital.IsVerified ? T("Active") : T("Suspended"))</span></td>
+                    <td class="text-center"><b>@r.Units</b></td>
+                    <td class="text-center">@if (r.ExpiringSoon > 0) { <span class="badge bg-warning">@r.ExpiringSoon</span> } else { <span class="dim">0</span> }</td>
+                    <td class="text-center">@r.OpenRequests</td>
+                    <td class="text-center">@r.Staff</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        @if (Model.Hospitals.Count > shownHospitals.Count)
+        {
+            <div class="small text-muted mt-2">@T("Showing {0} of {1} hospitals.", shownHospitals.Count, Model.Hospitals.Count)</div>
+        }
+    </div></div></div>
+
+    <div class="col-xl-4"><div class="card h-100"><div class="card-body">
+        <div class="card-title-row"><h5>@T("Users by role")</h5><a asp-controller="Admin" asp-action="Users" class="small">@T("Manage")</a></div>
+        @foreach (var r in Model.Roles)
+        {
+            <a class="mini-bar" asp-controller="Admin" asp-action="Users" asp-route-filter="@r.Key">
+                <span class="name"><i class="bi @r.Icon"></i> @T(r.Label)</span>
+                <span class="track info"><span style="width:@(r.Count * 100 / maxRole)%"></span></span>
+                <span class="num">@r.Count</span>
+            </a>
+        }
+    </div></div></div>
+</div>
+
+@* ---------- المخزون على مستوى النظام + صحة الشبكة ---------- *@
+<div class="row g-3 mb-4">
+    <div class="col-xl-7"><div class="card h-100"><div class="card-body">
+        <div class="card-title-row"><h5>@T("Blood stock across the system")</h5>
+            <div class="d-flex gap-2 flex-wrap">
+            @foreach (var c in Model.StockByComponent) { <span class="chip"><i class="bi @c.Key.Icon()"></i> @T(c.Key.Label()) · @c.Value</span> }
+            </div>
+        </div>
+        @foreach (var g in Model.StockByGroup)
+        {
+            <div class="mini-bar">
+                <span class="blood-pill">@T(g.Key.Label())</span>
+                <span class="track"><span style="width:@(g.Value * 100 / maxGroup)%"></span></span>
+                <span class="num">@g.Value</span>
+            </div>
+        }
+    </div></div></div>
+
+    <div class="col-xl-5"><div class="card h-100"><div class="card-body">
+        <div class="card-title-row"><h5>@T("Network health")</h5></div>
+        <div class="health-row tone-danger"><span class="lbl"><i class="bi bi-exclamation-octagon-fill"></i> @T("Emergency requests open")</span><b>@Model.EmergencyRequests</b></div>
+        <div class="health-row tone-warning"><span class="lbl"><i class="bi bi-lightning-charge-fill"></i> @T("Urgent requests open")</span><b>@Model.UrgentRequests</b></div>
+        <div class="health-row tone-warning"><span class="lbl"><i class="bi bi-hourglass-split"></i> @T("Units close to expiry")</span><b>@Model.ExpiringSoon</b></div>
+        <div class="health-row tone-info"><span class="lbl"><i class="bi bi-truck"></i> @T("Upcoming caravans")</span><b>@Model.UpcomingCaravans</b></div>
+        <div class="health-row tone-success"><span class="lbl"><i class="bi bi-heart-pulse-fill"></i> @T("Donations completed")</span><b>@Model.CompletedDonations</b></div>
+    </div></div></div>
+</div>
+
+@* ---------- آخر النشاط ---------- *@
+<div class="card"><div class="card-body">
+    <div class="card-title-row"><h5>@T("Latest activity")</h5><a asp-controller="Admin" asp-action="ActivityLog" class="small">@T("View all")</a></div>
+    @if (!Model.Activity.Any()) { <div class="empty-state"><i class="bi bi-clock-history"></i>@T("No activity yet.")</div> }
+    @foreach (var a in Model.Activity)
+    {
+        <div class="timeline-row"><div><b>@a.UserName</b> · @T(a.Action)<div class="small text-muted">@a.Details</div></div>
+            <time class="small text-muted text-nowrap" data-utc="@a.CreatedAt.Iso()">@T("{0} UTC", a.CreatedAt.ToString("g"))</time></div>
+    }
+</div></div>

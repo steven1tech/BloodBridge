@@ -1,0 +1,80 @@
+@model List<HospitalMatch>
+@{
+    ViewData["Title"] = "Nearby hospitals";
+    bool hasLocation = ViewBag.Lat != null;
+    bool located = (bool)ViewBag.Located;
+    var markers = Model.Select(h => new { name = h.Hospital.Name, lat = h.Hospital.Latitude, lng = h.Hospital.Longitude, info = T("{0} km away", h.DistanceKm), kind = "hospital" });
+}
+<div class="page-head">
+    <div><h3>@T("Hospitals near you")</h3><p id="locStatus">@T((string)ViewBag.Source)</p></div>
+    <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-outline-secondary" onclick="locateAndReload()"><i class="bi bi-crosshair"></i> @T("Use my current location")</button>
+        @if (located)
+        {
+            <form asp-action="SaveLocation" method="post">
+                <input type="hidden" name="lat" value="@ViewBag.Lat" /><input type="hidden" name="lng" value="@ViewBag.Lng" />
+                <button class="btn btn-danger"><i class="bi bi-pin-map"></i> @T("Save as my location")</button>
+            </form>
+        }
+    </div>
+</div>
+
+@if (hasLocation)
+{
+    <div class="card mb-4"><div class="card-body">
+        <div id="map"></div>
+        <div class="small text-muted mt-2"><i class="bi bi-info-circle"></i> @T("The green dot is you. If it's not exactly right (desktop browsers often guess from your internet provider), drag it to your real position.")</div>
+    </div></div>
+    <div class="card"><div class="card-body table-responsive">
+    @if (!Model.Any()) { <div class="empty-state"><i class="bi bi-hospital"></i>@T("No hospitals within 300 km.")</div> }
+    else
+    {
+        <table class="table table-hover align-middle"><thead><tr><th>@T("Hospital")</th><th>@T("Address")</th><th>@T("Phone")</th><th class="text-end">@T("Distance")</th></tr></thead><tbody>
+        @foreach (var h in Model)
+        {
+            <tr><td><b>@h.Hospital.Name</b></td><td>@h.Hospital.Address</td><td>@h.Hospital.Phone</td><td class="text-end dist">@T("{0} km", h.DistanceKm)</td></tr>
+        }
+        </tbody></table>
+    }
+    </div></div>
+}
+else
+{
+    <div class="alert alert-info">@T("Allow location access in your browser, or set your location in") <a asp-action="Profile">@T("your profile")</a>.</div>
+}
+
+@section Scripts {
+    <script>
+        const goTo = (lat, lng) => {
+            try { sessionStorage.setItem("bbLoc", lat + "," + lng); } catch (e) { }
+            window.location = "/Donor/Hospitals?lat=" + lat + "&lng=" + lng;
+        };
+        // بيطلب موقعك من المتصفح (بدقة عالية) ويعيد تحميل الصفحة بالإحداثيات
+        function locateAndReload() {
+            const status = document.getElementById("locStatus");
+            if (!navigator.geolocation) { status.textContent = @J("Your browser does not support location."); return; }
+            status.textContent = @J("Asking for your location…");
+            navigator.geolocation.getCurrentPosition(
+                p => goTo(p.coords.latitude, p.coords.longitude),
+                () => { status.textContent = @J("Location permission denied. Showing your saved profile location."); },
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+        }
+        @if (!located)
+        {
+            <text>
+            // أول زيارة في الجلسة: نسأل عن الموقع مرة واحدة، وبعد كده نفتكر الاختيار
+            (function () {
+                let saved = null, asked = null;
+                try { saved = sessionStorage.getItem("bbLoc"); asked = sessionStorage.getItem("bbAsked"); } catch (e) { }
+                if (saved) { const [a, b] = saved.split(","); window.location.replace("/Donor/Hospitals?lat=" + a + "&lng=" + b); }
+                else if (!asked) { try { sessionStorage.setItem("bbAsked", "1"); } catch (e) { } locateAndReload(); }
+            })();
+            </text>
+        }
+        @if (hasLocation)
+        {
+            <text>drawMap(@ViewBag.Lat, @ViewBag.Lng, @Html.Raw(System.Text.Json.JsonSerializer.Serialize(markers)),
+                { youLabel: @J("You (drag to adjust)"), onMove: (lat, lng) => goTo(lat, lng) });</text>
+        }
+    </script>
+}

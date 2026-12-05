@@ -1,0 +1,12 @@
+@* بيعرض أخطاء الفورم مترجمة (الأخطاء الجاهزة من ASP.NET بالإنجليزي بتتترجم هنا) *@
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger py-2" role="alert">
+        <ul class="mb-0 ps-3">
+        @foreach (var e in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+        {
+            <li>@T(string.IsNullOrEmpty(e.ErrorMessage) ? "The value is not valid." : e.ErrorMessage)</li>
+        }
+        </ul>
+    </div>
+}

@@ -1,0 +1,62 @@
+@model CreateHospitalVM
+@{ ViewData["Title"] = "Create hospital"; }
+<div class="page-head"><div><h3>@T("Create hospital")</h3><p>@T("Creates the hospital and its Hospital Admin account. Only the system admin can do this. The hospital is active immediately.")</p></div>
+    <a asp-action="Hospitals" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> @T("All hospitals")</a></div>
+
+<form asp-action="CreateHospital" method="post">
+<partial name="_ValidationSummary" />
+<div class="row g-3">
+    <div class="col-xl-8">
+        @* ---------- 1) بيانات المستشفى ---------- *@
+        <div class="card form-card mb-3"><div class="card-body">
+            <div class="form-card-head"><span class="step-no">1</span><div><h5>@T("Hospital details")</h5><small>@T("Name, license and contact information.")</small></div><i class="bi bi-hospital head-icon"></i></div>
+            <div class="row g-3">
+                <div class="col-md-7"><label asp-for="HospitalName" class="form-label"></label><input asp-for="HospitalName" class="form-control" placeholder="@T("e.g. Minya University Hospital")" /></div>
+                <div class="col-md-5"><label asp-for="LicenseNumber" class="form-label"></label><input asp-for="LicenseNumber" class="form-control" placeholder="LIC-000" /></div>
+                <div class="col-md-7"><label asp-for="Address" class="form-label"></label><input asp-for="Address" class="form-control" /></div>
+                <div class="col-md-5"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" type="tel" />
+                    <div class="form-text">@T("Also used as the admin's phone number.")</div></div>
+            </div>
+        </div></div>
+
+        @* ---------- 2) الموقع ---------- *@
+        <div class="card form-card mb-3"><div class="card-body">
+            <div class="form-card-head"><span class="step-no">2</span><div><h5>@T("Hospital location")</h5><small>@T("Donors and other hospitals find this hospital by its location. Click the map to place the pin.")</small></div><i class="bi bi-geo-alt head-icon"></i></div>
+            <div class="row g-2 mb-2">
+                <div class="col"><input asp-for="Latitude" class="form-control" type="number" step="any" placeholder="@T("Latitude")" /></div>
+                <div class="col"><input asp-for="Longitude" class="form-control" type="number" step="any" placeholder="@T("Longitude")" /></div>
+            </div>
+            <partial name="_LocationPicker" />
+        </div></div>
+
+        @* ---------- 3) حساب مدير المستشفى ---------- *@
+        <div class="card form-card mb-3"><div class="card-body">
+            <div class="form-card-head"><span class="step-no">3</span><div><h5>@T("Hospital Admin account")</h5><small>@T("The person who will manage this hospital's staff and profile.")</small></div><i class="bi bi-person-gear head-icon"></i></div>
+            <div class="row g-3">
+                <div class="col-md-6"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" autocomplete="off" /></div>
+                <div class="col-md-6"><label class="form-label">@T("Gender")</label><partial name="_GenderPicker" model='new GenderPickerModel("Gender", Model.Gender)' /></div>
+                <div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" autocomplete="off" /></div>
+                <div class="col-md-6"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control" autocomplete="new-password" />
+                    <div class="form-text">@T("At least 6 characters and a number.")</div></div>
+            </div>
+        </div></div>
+
+        <div class="d-flex gap-2 mb-3">
+            <button class="btn btn-danger px-4"><i class="bi bi-check2-circle"></i> @T("Create hospital")</button>
+            <a asp-action="Hospitals" class="btn btn-outline-secondary">@T("Cancel")</a>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="card side-note sticky-xl-top"><div class="card-body">
+            <h5><i class="bi bi-info-circle me-2 text-danger"></i>@T("What happens next")</h5>
+            <ul class="note-list">
+                <li><i class="bi bi-check-circle-fill"></i>@T("The hospital is active right away, with no approval step.")</li>
+                <li><i class="bi bi-check-circle-fill"></i>@T("The hospital admin signs in with the email and password you set.")</li>
+                <li><i class="bi bi-check-circle-fill"></i>@T("They add the blood bank managers and staff themselves.")</li>
+                <li><i class="bi bi-shield-lock-fill"></i>@T("Only you, the system admin, can create hospital admin accounts.")</li>
+            </ul>
+        </div></div>
+    </div>
+</div>
+</form>

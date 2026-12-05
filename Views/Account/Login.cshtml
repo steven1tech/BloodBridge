@@ -1,0 +1,28 @@
+@model LoginVM
+@inject IWebHostEnvironment Env
+@{ ViewData["Title"] = "Sign in"; Layout = "_AuthLayout"; }
+<h2 class="mb-1">@T("Welcome back")</h2>
+<p class="text-muted mb-4">@T("Sign in to coordinate blood requests and donations.")</p>
+<form asp-action="Login" method="post">
+    <input type="hidden" asp-for="ReturnUrl" />
+    <partial name="_ValidationSummary" />
+    <div class="mb-3"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" autocomplete="username" autofocus /></div>
+    <div class="mb-3"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control" autocomplete="current-password" /></div>
+    <div class="form-check mb-3"><input asp-for="RememberMe" class="form-check-input" /><label asp-for="RememberMe" class="form-check-label">@T("Remember me")</label></div>
+    <button class="btn btn-danger w-100 py-2">@T("Sign in")</button>
+</form>
+<div class="text-center small mt-4">
+    <a asp-action="RegisterDonor">@T("Become a donor")</a>
+    <span class="mx-2 text-muted">·</span>
+    <a href="/">@T("Back to home")</a>
+</div>
+<div class="text-center small text-muted mt-2">@T("Hospitals can't sign up on their own.") <a href="/#contact">@T("Contact us to add yours.")</a></div>
+@if (Env.IsDevelopment())
+{
+    <div class="alert alert-light mt-4 small mb-0">
+        <b>@T("Demo accounts (development only)")</b><br />
+        Admin: admin@bloodbridge.test / Admin@123<br />
+        Hospital 1: hospital1.admin | hospital1.manager | hospital1.staff @@bloodbridge.test / Pass@123<br />
+        Donor: donor1@bloodbridge.test / Pass@123
+    </div>
+}

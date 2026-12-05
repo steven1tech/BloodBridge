@@ -1,0 +1,10 @@
+@model GenderPickerModel
+@* Male / Female كأزرار اختيار. الاسم (Name) بيتحدد من الفورم عشان الـ binding *@
+<div class="gender-picker" role="radiogroup" aria-label="@T("Gender")">
+    @foreach (var g in Enum.GetValues<Gender>())
+    {
+        var id = Model.Name.Replace('.', '_') + "_" + g;
+        <input type="radio" class="btn-check" name="@Model.Name" id="@id" value="@g" checked="@(Model.Value == g)" />
+        <label class="btn btn-outline-secondary" for="@id"><i class="bi @(g == Gender.Male ? "bi-gender-male" : "bi-gender-female")"></i> @T(g.ToString())</label>
+    }
+</div>

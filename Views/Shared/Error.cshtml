@@ -1,0 +1,7 @@
+@{ ViewData["Title"] = "Error"; Layout = "_AuthLayout"; }
+<div class="text-center">
+    <img src="~/img/emblem.png" alt="" class="error-emblem" />
+    <h2>@T("Something went wrong")</h2>
+    <p class="text-muted">@T("We couldn't complete that. Please go back and try again.")</p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-danger">@T("Back to dashboard")</a>
+</div>

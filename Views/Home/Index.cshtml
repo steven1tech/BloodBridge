@@ -1,0 +1,87 @@
+@model DashboardVM
+@{
+    ViewData["Title"] = "Dashboard";
+    string Icon(string color) => color switch
+    {
+        "danger" => "bi-droplet-fill", "warning" => "bi-exclamation-triangle-fill",
+        "success" => "bi-check2-circle", _ => "bi-activity"
+    };
+    var isBank = User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Staff);
+}
+<div class="page-head"><div><h3>@T(Model.Title)</h3><p>@T("Here's what needs your attention today.")</p></div>
+    @if (isBank)
+    {
+        <a asp-controller="Requests" asp-action="Create" class="btn btn-danger"><i class="bi bi-plus-lg"></i> @T("New blood request")</a>
+    }
+</div>
+
+<div class="row g-3 mb-4">
+@foreach (var c in Model.Cards)
+{
+    <div class="col-6 col-xl"><div class="card stat tone-@c.Color">
+        <div class="stat-icon"><i class="bi @Icon(c.Color)"></i></div>
+        <div><div class="label">@T(c.Label)</div><div class="value">@c.Value</div></div>
+    </div></div>
+}
+</div>
+
+@if (Model.ExpiringUnits.Any())
+{
+    <div class="warn-banner warn">
+        <i class="bi bi-hourglass-split"></i>
+        <div class="flex-grow-1">
+            <b>@T("{0} unit(s) are close to expiry", Model.ExpiringUnits.Count)</b>
+            <div class="small">@T("Use them or transfer them first. They're shown oldest first.")</div>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+            @foreach (var u in Model.ExpiringUnits)
+            {
+                <a class="chip" asp-controller="Inventory" asp-action="UnitDetails" asp-route-id="@u.Id">@T(u.BloodGroup.Label()) · @T(u.Component.Label()) · @T(u.ExpText())</a>
+            }
+            </div>
+        </div>
+    </div>
+}
+
+@if (Model.Stock.Any())
+{
+    <div class="d-flex justify-content-between align-items-center mb-2"><h5 class="mb-0">@T("Blood stock")</h5>
+        @if (isBank) { <a asp-controller="Inventory" asp-action="Index" class="small">@T("Manage inventory")</a> }</div>
+    <div class="mb-4"><partial name="_StockTabs" model="Model.Stock" /></div>
+}
+
+<div class="row g-3">
+@if (Model.Requests.Any())
+{
+    <div class="col-12 @(Model.Activity.Any() ? "col-lg-7" : "")"><div class="card h-100"><div class="card-body table-responsive">
+        <h5 class="text-center">@T("Recent requests")</h5>
+        <table class="table table-center align-middle" data-no-search><thead><tr><th>@T("Item")</th><th>@T("Fulfilled")</th><th>@T("Urgency")</th><th>@T("Status")</th><th></th></tr></thead><tbody>
+        @foreach (var r in Model.Requests)
+        {
+            <tr><td><span class="blood-pill">@T(r.BloodGroup.Label())</span> <span class="small text-muted">@T(r.Component.Label())</span></td><td>@r.FulfilledQuantity / @r.Quantity</td>
+                <td><span class="badge bg-@r.Urgency.Color()">@T(r.Urgency)</span></td>
+                <td><span class="badge bg-@r.Status.Color()">@T(r.Status.Label())</span></td>
+                <td><a asp-controller="Requests" asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary">@T("View")</a></td></tr>
+        }
+        </tbody></table>
+        <div class="text-center mt-3"><a asp-controller="Requests" asp-action="Index">@T("View all requests")</a></div>
+    </div></div></div>
+}
+else if (isBank)
+{
+    <div class="col-12"><div class="card"><div class="card-body text-center">
+        <h5>@T("Recent requests")</h5>
+        <div class="empty-state"><i class="bi bi-clipboard2-pulse"></i>@T("No requests yet.")</div>
+    </div></div></div>
+}
+@if (Model.Activity.Any())
+{
+    <div class="col-lg-5"><div class="card h-100"><div class="card-body">
+        <h5>@T("Latest activity")</h5>
+        @foreach (var a in Model.Activity)
+        {
+            <div class="timeline-row"><div><b>@a.UserName</b> · @T(a.Action)<div class="small text-muted">@a.Details</div></div>
+                <time class="small text-muted text-nowrap" data-utc="@a.CreatedAt.Iso()">@T("{0} UTC", a.CreatedAt.ToString("g"))</time></div>
+        }
+    </div></div></div>
+}
+</div>

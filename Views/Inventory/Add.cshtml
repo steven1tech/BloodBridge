@@ -1,0 +1,43 @@
+@model AddUnitsVM
+@{ ViewData["Title"] = "Add units"; }
+<div class="page-head"><div><h3>@T("Add blood units")</h3>
+<p>@T("Each unit gets its own number and expiry date. {0}", (User.IsInRole(Roles.Manager) ? "As a manager your units are added immediately." : "A manager must approve your batch before it appears in stock."))</p></div></div>
+<div class="card form-page narrow"><div class="card-body">
+<form asp-action="Add" method="post">
+    <partial name="_ValidationSummary" />
+    <div class="row g-3">
+        <div class="col-md-6"><label asp-for="Component" class="form-label">@T("Product")</label><select asp-for="Component" asp-items="SelectLists.Components()" class="form-select"></select></div>
+        <div class="col-md-6"><label asp-for="BloodGroup" class="form-label"></label><select asp-for="BloodGroup" asp-items="SelectLists.BloodGroups()" class="form-select"></select></div>
+        <div class="col-md-6"><label asp-for="Quantity" class="form-label">@T("Number of units")</label><input asp-for="Quantity" class="form-control" type="number" min="1" max="200" /></div>
+        <div class="col-md-6"><label asp-for="VolumeMl" class="form-label"></label><input asp-for="VolumeMl" class="form-control" type="number" min="50" max="1000" /></div>
+        <div class="col-md-6"><label asp-for="CollectedAt" class="form-label"></label><input asp-for="CollectedAt" class="form-control" type="date" /></div>
+        <div class="col-md-6"><label asp-for="ExpiryDate" class="form-label"></label><input asp-for="ExpiryDate" class="form-control" type="date" />
+            <div class="form-text" id="shelfHint"></div></div>
+        <div class="col-12"><label asp-for="Notes" class="form-label"></label><input asp-for="Notes" class="form-control" placeholder="@T("e.g. Collected at mobile drive")" /></div>
+    </div>
+    <div class="mt-4"><button class="btn btn-danger">@(User.IsInRole(Roles.Manager) ? T("Add to stock") : T("Submit for approval"))</button> <a asp-action="Index" class="btn btn-link">@T("Cancel")</a></div>
+</form></div></div>
+
+@section Scripts {
+<script>
+    // مدة الصلاحية والحجم الافتراضي لكل مكوّن، وبيتحدّثوا لما تغيّر المكوّن أو تاريخ السحب
+    const shelfText = @J("Usual shelf life: {0} days. You can change the date.");
+    const shelf = { WholeBlood: 35, Plasma: 365, Platelets: 5 };
+    const volume = { WholeBlood: 450, Plasma: 250, Platelets: 300 };
+    const comp = document.getElementById("Component"), collected = document.getElementById("CollectedAt"),
+          expiry = document.getElementById("ExpiryDate"), vol = document.getElementById("VolumeMl"), hint = document.getElementById("shelfHint");
+    function fmt(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+    function apply(setVolume) {
+        const days = shelf[comp.value];
+        let d = new Date();
+        if (collected.value) { const p = collected.value.split("-").map(Number); d = new Date(p[0], p[1] - 1, p[2]); }
+        d.setDate(d.getDate() + days);
+        expiry.value = fmt(d);
+        if (setVolume) vol.value = volume[comp.value];
+        hint.textContent = shelfText.replace("{0}", days);
+    }
+    comp.addEventListener("change", () => apply(true));
+    collected.addEventListener("change", () => apply(false));
+    apply(true);
+</script>
+}

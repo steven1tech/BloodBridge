@@ -1,0 +1,27 @@
+@model ContactVM
+@{
+    ViewData["Title"] = "Contact us";
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    Layout = signedIn ? "_Layout" : "_AuthLayout";
+    ViewData["Wide"] = true;
+}
+<div class="@(signedIn ? "page-head" : "mb-3")"><div><h3>@T("Contact us")</h3><p class="@(signedIn ? "" : "text-muted")">@T("Have a question, a problem, or want your hospital on Blood Bridge? Write to the system admin and you'll get an answer by email.")</p></div></div>
+
+<div class="@(signedIn ? "card form-page" : "")"><div class="@(signedIn ? "card-body" : "")">
+<form asp-action="Index" method="post">
+    <partial name="_ValidationSummary" />
+    <div class="d-none" aria-hidden="true"><input name="Website" tabindex="-1" autocomplete="off" /></div>
+    <div class="row g-3">
+        <div class="col-md-6"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" autocomplete="name" /></div>
+        <div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" type="email" autocomplete="email" /></div>
+        <div class="col-12"><label asp-for="Topic" class="form-label"></label>
+            <select asp-for="Topic" class="form-select">
+                @foreach (var t in Enum.GetValues<ContactTopic>()) { <option value="@t">@T(t.Label())</option> }
+            </select></div>
+        <div class="col-12"><label asp-for="Message" class="form-label"></label>
+            <textarea asp-for="Message" class="form-control" rows="6" maxlength="2000" placeholder="@T("Tell us what you need…")"></textarea>
+            <div class="form-text">@T("Please don't include passwords or medical details.")</div></div>
+    </div>
+    <button class="btn btn-danger mt-4 px-4"><i class="bi bi-send"></i> @T("Send message")</button>
+</form>
+</div></div>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="@(IsAr ? "ar" : "en")" dir="@(IsAr ? "rtl" : "ltr")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@T((ViewData["Title"] as string) ?? "") · @T("Blood Bridge")</title>
+    <partial name="_HeadCommon" />
+</head>
+<body>
+<div class="auth-page">
+    @* الرادار: الخلفية بتاعة الصفحة كلها *@
+    <div class="radar" aria-hidden="true">
+        <i class="you" style="left:50%;top:50%"></i>
+        <i style="left:31%;top:37%"></i><i style="left:69%;top:41%;animation-delay:.8s"></i>
+        <i style="left:63%;top:65%;animation-delay:1.6s"></i><i style="left:27%;top:61%;animation-delay:2.2s"></i>
+        <i style="left:44%;top:27%;animation-delay:1.2s"></i><i style="left:56%;top:75%;animation-delay:.4s"></i>
+    </div>
+
+    <a class="icon-btn auth-lang lang-toggle" href="/Language/Set?lang=@(IsAr ? "en" : "ar")&returnUrl=@Uri.EscapeDataString(Context.Request.Path + Context.Request.QueryString)" title="@(IsAr ? "English" : "العربية")">@(IsAr ? "EN" : "ع")</a>
+        <button class="icon-btn auth-theme theme-toggle" data-theme-toggle title="@T("Light / dark mode")" aria-label="@T("Toggle dark mode")">
+        <i class="bi bi-moon-stars icon-light"></i><i class="bi bi-sun icon-dark"></i>
+    </button>
+
+    <div class="auth-shell">
+        <a class="auth-brand" asp-controller="Home" asp-action="Index"><partial name="_Brand" /></a>
+        <p class="auth-tag">@T("The nearest blood, found in minutes.")</p>
+        <div class="auth-card @(ViewData["Wide"] != null ? "wide" : "")">
+            <partial name="_Alerts" />
+            @RenderBody()
+        </div>
+    </div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,46 @@
+@* الفحص الصحي المبدئي للمتبرع. بيتفتح من أي زرار عليه data-hc-open (شوف site.js).
+   السيرفر (DonorController.CheckHealth) هو اللي بيحكم على الإجابات. *@
+<div class="modal fade" id="healthCheckModal" tabindex="-1" aria-labelledby="hcTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <form method="post" asp-controller="Donor" asp-action="Respond" id="healthCheckForm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="hcTitle"><i class="bi bi-clipboard2-pulse text-danger me-2"></i>@T("Quick health check")</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T("Close")"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted mb-3">@T("Before you accept, please answer a few quick questions honestly. Switch on Yes for anything that applies to you. If something does, the invitation is withdrawn and the hospital is told the reason, so they know it isn't a refusal. This is a first check only: the medical staff make the final decision.")</p>
+                    <input type="hidden" name="id" value="" />
+                    <input type="hidden" data-hc-flag value="true" />
+
+                    @foreach (var g in HealthScreening.Groups)
+                    {
+                        <div class="hc-group">
+                            <div class="hc-group-title">@T(g)</div>
+                            @foreach (var q in HealthScreening.Questions.Where(x => x.Group == g))
+                            {
+                                <label class="hc-q">
+                                    <span class="hc-ico"><i class="bi @q.Icon"></i></span>
+                                    <span class="hc-text">@T(q.Text)</span>
+                                    <span class="form-check form-switch m-0 hc-switch">
+                                        <input class="form-check-input" type="checkbox" role="switch" name="flags" value="@q.Key" />
+                                        <span class="hc-yes">@T("Yes")</span>
+                                    </span>
+                                </label>
+                            }
+                        </div>
+                    }
+
+                    <div class="form-check mt-3">
+                        <input class="form-check-input" type="checkbox" name="confirmed" value="true" id="hcConfirm" />
+                        <label class="form-check-label" for="hcConfirm">@T("I confirm that my answers are accurate.")</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@T("Cancel")</button>
+                    <button class="btn btn-success" id="hcSubmit" disabled><i class="bi bi-check2-circle"></i> @T("Confirm and accept")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

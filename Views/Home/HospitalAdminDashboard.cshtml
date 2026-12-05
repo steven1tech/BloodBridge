@@ -1,0 +1,62 @@
+@model HospitalAdminDashboardVM
+@{
+    ViewData["Title"] = "Dashboard";
+    var h = Model.Hospital;
+}
+<div class="admin-hero">
+    <div>
+        <span class="pulse">@T("Approved")</span>
+        <h3>@h.Name</h3>
+        <p>@h.Address@(string.IsNullOrEmpty(h.Phone) ? "" : " · " + h.Phone)</p>
+    </div>
+    <div class="quick-actions">
+        <a asp-controller="Hospital" asp-action="CreateStaff" class="btn btn-danger"><i class="bi bi-person-plus"></i> @T("Add staff")</a>
+        <a asp-controller="Hospital" asp-action="Staff" class="btn btn-outline-secondary"><i class="bi bi-person-badge"></i> @T("Manage staff")</a>
+        <a asp-controller="Hospital" asp-action="DonorRequests" class="btn btn-outline-secondary"><i class="bi bi-person-lines-fill"></i> @T("Donor requests")@if (Model.PendingDonorRequests > 0) { <span class="badge bg-danger ms-1">@Model.PendingDonorRequests</span> }</a>
+        <a asp-controller="Hospital" asp-action="Profile" class="btn btn-outline-secondary"><i class="bi bi-building"></i> @T("Hospital profile")</a>
+    </div>
+</div>
+
+@if (Model.PendingDonorRequests > 0)
+{
+    <div class="warn-banner warn">
+        <i class="bi bi-person-lines-fill"></i>
+        <div class="flex-grow-1"><b>@T("{0} donor request(s) waiting for review", Model.PendingDonorRequests)</b>
+            <div class="small">@T("Donors asked to correct details that are fixed on their profile.")</div></div>
+        <a asp-controller="Hospital" asp-action="DonorRequests" class="btn btn-sm btn-outline-secondary align-self-center">@T("Review")</a>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg"><div class="card stat tone-primary"><div class="stat-icon"><i class="bi bi-people-fill"></i></div><div><div class="label">@T("Staff accounts")</div><div class="value">@Model.StaffTotal</div></div></div></div>
+    <div class="col-6 col-lg"><div class="card stat tone-success"><div class="stat-icon"><i class="bi bi-person-check-fill"></i></div><div><div class="label">@T("Active")</div><div class="value">@Model.ActiveStaff</div></div></div></div>
+    <div class="col-6 col-lg"><div class="card stat tone-info"><div class="stat-icon"><i class="bi bi-person-check"></i></div><div><div class="label">@T("Blood bank managers")</div><div class="value">@Model.Managers</div></div></div></div>
+    <div class="col-6 col-lg"><div class="card stat tone-info"><div class="stat-icon"><i class="bi bi-person-badge"></i></div><div><div class="label">@T("Blood bank staff")</div><div class="value">@Model.StaffMembers</div></div></div></div>
+    <div class="col-12 col-lg"><div class="card stat @(Model.DisabledStaff > 0 ? "tone-warning" : "tone-success")"><div class="stat-icon"><i class="bi bi-slash-circle"></i></div><div><div class="label">@T("Disabled")</div><div class="value">@Model.DisabledStaff</div></div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card h-100"><div class="card-body table-responsive">
+        <div class="card-title-row"><h5>@T("Latest staff accounts")</h5><a asp-controller="Hospital" asp-action="Staff" class="small">@T("View all")</a></div>
+        <table class="table align-middle" data-no-search>
+            <thead><tr><th>@T("Name")</th><th>@T("Role")</th><th>@T("Status")</th></tr></thead>
+            <tbody>
+            @foreach (var row in Model.LatestStaff)
+            {
+                <tr><td><b>@row.User.FullName</b><div class="small text-muted">@row.User.Email</div></td>
+                    <td><span class="chip">@row.RolesText</span></td>
+                    <td><span class="badge bg-@(row.User.IsActive ? "success" : "secondary")">@(row.User.IsActive ? T("Active") : T("Disabled"))</span></td></tr>
+            }
+            </tbody>
+        </table>
+    </div></div></div>
+    <div class="col-lg-5"><div class="card h-100"><div class="card-body">
+        <div class="card-title-row"><h5>@T("Latest activity")</h5><a asp-controller="Hospital" asp-action="Activity" class="small">@T("View all")</a></div>
+        @if (!Model.Activity.Any()) { <div class="empty-state"><i class="bi bi-clock-history"></i>@T("No activity yet.")</div> }
+        @foreach (var a in Model.Activity)
+        {
+            <div class="timeline-row"><div><b>@a.UserName</b> · @T(a.Action)<div class="small text-muted">@a.Details</div></div>
+                <time class="small text-muted text-nowrap" data-utc="@a.CreatedAt.Iso()">@T("{0} UTC", a.CreatedAt.ToString("g"))</time></div>
+        }
+    </div></div></div>
+</div>

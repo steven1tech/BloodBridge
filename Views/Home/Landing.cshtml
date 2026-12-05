@@ -1,0 +1,192 @@
+@model LandingVM
+@{
+    ViewData["Title"] = "Give blood. Save lives.";
+    Layout = "_LandingLayout";
+}
+
+@* ============ HERO ============ *@
+<section class="lp-hero">
+    <div class="container lp-hero-grid">
+        <div class="lp-hero-text lp-reveal">
+            <span class="lp-eyebrow"><i class="bi bi-lightning-charge-fill"></i> @T("Hospitals and donors, connected in minutes")</span>
+            <h1>@T("One donation can save up to three lives.")</h1>
+            <p>@T("Blood Bridge links hospitals that urgently need blood with healthy donors nearby. Join for free, set your location once, and be there when it matters most.")</p>
+            <div class="lp-cta">
+                <a class="btn btn-light btn-lg" asp-controller="Account" asp-action="RegisterDonor"><i class="bi bi-heart-fill text-danger"></i> @T("Become a donor")</a>
+                <a class="btn btn-outline-light btn-lg" asp-controller="Account" asp-action="Login">@T("Sign in")</a>
+            </div>
+            <ul class="lp-trust">
+                <li><i class="bi bi-check-circle-fill"></i> @T("Free to join")</li>
+                <li><i class="bi bi-check-circle-fill"></i> @T("Takes about 2 minutes")</li>
+                <li><i class="bi bi-check-circle-fill"></i> @T("Your health details stay private")</li>
+            </ul>
+        </div>
+
+        <div class="lp-visual lp-reveal" aria-hidden="true">
+            <div class="lp-stage">
+                <div class="lp-orb"><span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span><span class="lp-emblem"><img src="~/img/emblem.png" alt="@T("Blood Bridge")" /></span></div>
+                <div class="lp-float f1"><span class="blood-pill">O-</span><div><b>@T("Urgent request")</b><small>@T("2 units · 2.4 km away")</small></div></div>
+                <div class="lp-float f2"><i class="bi bi-shield-check"></i><div><b>@T("Health check passed")</b><small>@T("Ready to donate")</small></div></div>
+                <div class="lp-float f3"><i class="bi bi-heart-fill"></i><div><b>@T("Thank you!")</b><small>@T("Every donation counts")</small></div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* ============ أرقام حية من النظام ============ *@
+<section class="lp-stats"><div class="container">
+    <div class="lp-stats-grid">
+        <div class="lp-stat"><i class="bi bi-people-fill"></i><b data-count="@Model.Donors">@Model.Donors</b><span>@T("Registered donors")</span></div>
+        <div class="lp-stat"><i class="bi bi-hospital-fill"></i><b data-count="@Model.Hospitals">@Model.Hospitals</b><span>@T("Hospitals on the network")</span></div>
+        <div class="lp-stat"><i class="bi bi-droplet-fill"></i><b data-count="@Model.Units">@Model.Units</b><span>@T("Blood units in stock")</span></div>
+        <div class="lp-stat"><i class="bi bi-heart-pulse-fill"></i><b data-count="@Model.Donations">@Model.Donations</b><span>@T("Donations completed")</span></div>
+    </div>
+</div></section>
+
+@* ============ WHY ============ *@
+<section class="lp-section" id="why"><div class="container">
+    <div class="lp-head lp-reveal"><span>@T("Why donate")</span><h2>@T("Why give blood?")</h2><p>@T("Blood can't be made in a lab. It only comes from generous people like you.")</p></div>
+    <div class="lp-grid-3">
+        <div class="lp-card lp-reveal"><i class="bi bi-heart-pulse-fill"></i><h5>@T("Up to 3 lives per donation")</h5><p>@T("One donation can be separated into red cells, plasma and platelets, so it can help several patients.")</p></div>
+        <div class="lp-card lp-reveal"><i class="bi bi-hourglass-split"></i><h5>@T("It doesn't last")</h5><p>@T("Red cells keep for about 5 to 6 weeks and platelets only about 5 days, so hospitals need new donors all the time.")</p></div>
+        <div class="lp-card lp-reveal"><i class="bi bi-lightning-charge-fill"></i><h5>@T("Emergencies don't wait")</h5><p>@T("Accidents, surgeries, childbirth and cancer treatment all rely on blood already being on the shelf.")</p></div>
+        <div class="lp-card lp-reveal"><i class="bi bi-clipboard2-pulse"></i><h5>@T("A free mini health check")</h5><p>@T("Before every donation your pulse, blood pressure and hemoglobin are checked, so you learn about your health too.")</p></div>
+        <div class="lp-card lp-reveal"><i class="bi bi-people-fill"></i><h5>@T("Help your own community")</h5><p>@T("Blood Bridge matches you with hospitals near you, so your help reaches people in your own community.")</p></div>
+        <div class="lp-card lp-reveal"><i class="bi bi-patch-check-fill"></i><h5>@T("Quick and safe")</h5><p>@T("The donation itself takes about 10 minutes with sterile single-use equipment, and the whole visit is usually under an hour.")</p></div>
+    </div>
+</div></section>
+
+@* ============ BLOOD TYPES (تفاعلي) ============ *@
+<section class="lp-section alt" id="types"><div class="container">
+    <div class="lp-head lp-reveal"><span>@T("Blood types")</span><h2>@T("Know your blood type")</h2><p>@T("Tap a type to see who it can give to and receive from. These are general guidelines; hospitals always confirm with lab tests.")</p></div>
+    <div class="lp-types lp-reveal">
+        <div class="lp-type-pills" id="typePills" role="tablist">
+            @foreach (var g in new[] { "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-" })
+            {
+                <button type="button" class="lp-type @(g == "O-" ? "on" : "")" data-type="@g" role="tab">@g</button>
+            }
+        </div>
+        <div class="lp-type-out">
+            <div><small>@T("Can give to")</small><div class="chips" id="giveTo"></div></div>
+            <div><small>@T("Can receive from")</small><div class="chips" id="receiveFrom"></div></div>
+        </div>
+    </div>
+</div></section>
+
+@* ============ HOW ============ *@
+<section class="lp-section" id="how"><div class="container">
+    <div class="lp-head lp-reveal"><span>@T("How it works")</span><h2>@T("How Blood Bridge works")</h2><p>@T("From signing up to saving a life in four simple steps.")</p></div>
+    <div class="lp-steps">
+        <div class="lp-step lp-reveal"><span class="no">1</span><i class="bi bi-person-plus-fill"></i><h5>@T("Create your account")</h5><p>@T("Sign up in two minutes with your blood group and date of birth. Your blood group is fixed once confirmed.")</p></div>
+        <div class="lp-step lp-reveal"><span class="no">2</span><i class="bi bi-geo-alt-fill"></i><h5>@T("Set your location")</h5><p>@T("Drop a pin on the map so nearby hospitals can find you when your blood group is needed.")</p></div>
+        <div class="lp-step lp-reveal"><span class="no">3</span><i class="bi bi-clipboard2-check-fill"></i><h5>@T("Answer a quick health check")</h5><p>@T("When a hospital invites you, a short checklist makes sure it is safe for you to donate today.")</p></div>
+        <div class="lp-step lp-reveal"><span class="no">4</span><i class="bi bi-droplet-fill"></i><h5>@T("Donate and save lives")</h5><p>@T("Visit the hospital or join a donation caravan. After you donate, a waiting period starts and we tell you when you're ready again.")</p></div>
+    </div>
+</div></section>
+
+@* ============ WHO CAN DONATE ============ *@
+<section class="lp-section alt" id="who"><div class="container">
+    <div class="lp-head lp-reveal"><span>@T("Who can donate")</span><h2>@T("Who can donate?")</h2><p>@T("Most healthy adults can. Here are the basics.")</p></div>
+    <div class="row g-4 align-items-stretch">
+        <div class="col-lg-7"><div class="lp-panel h-100 lp-reveal">
+            <h5><i class="bi bi-check2-circle"></i> @T("You can donate if you are")</h5>
+            <ul class="lp-checks">
+                <li>@T("Between 18 and 65 years old")</li>
+                <li>@T("In good health, with no cold, fever or infection")</li>
+                <li>@T("Past the waiting period: 90 days for men, 120 days for women")</li>
+                <li>@T("Free of recent surgery, tattoo, piercing or blood transfusion")</li>
+                <li>@T("Not pregnant or breastfeeding")</li>
+            </ul>
+            <div class="lp-note"><i class="bi bi-info-circle"></i> @T("Not sure? The in-app health check tells you before you accept any invitation.")</div>
+        </div></div>
+        <div class="col-lg-5"><div class="lp-panel h-100 lp-reveal">
+            <h5><i class="bi bi-journal-check"></i> @T("Before you donate")</h5>
+            <ul class="lp-checks soft">
+                <li>@T("Eat a healthy meal and drink plenty of water")</li>
+                <li>@T("Bring a photo ID")</li>
+                <li>@T("Get a good night's sleep")</li>
+                <li>@T("Tell the medical staff about any medicine you take")</li>
+            </ul>
+            <a class="btn btn-danger mt-2" asp-controller="Account" asp-action="RegisterDonor">@T("Become a donor")</a>
+        </div></div>
+    </div>
+</div></section>
+
+@* ============ HOSPITALS ============ *@
+<section class="lp-section" id="hospitals"><div class="container">
+    <div class="lp-head lp-reveal"><span>@T("For hospitals")</span><h2>@T("Built for hospitals and blood banks")</h2><p>@T("Everything a blood bank needs to find blood fast, in one place.")</p></div>
+    <div class="lp-grid-3">
+        <div class="lp-card lp-reveal"><i class="bi bi-droplet-half"></i><h5>@T("Live blood inventory")</h5><p>@T("Every unit is tracked with its blood group, product and expiry date, with alerts before blood expires.")</p></div>
+        <div class="lp-card lp-reveal"><i class="bi bi-search-heart"></i><h5>@T("Nearby availability search")</h5><p>@T("Find the closest hospital that has the blood you need, sorted by distance.")</p></div>
+        <div class="lp-card lp-reveal"><i class="bi bi-arrow-left-right"></i><h5>@T("Transfers between hospitals")</h5><p>@T("Request, dispatch and receive units with full tracking from start to finish.")</p></div>
+        <div class="lp-card lp-reveal"><i class="bi bi-envelope-heart"></i><h5>@T("Donor invitations")</h5><p>@T("Invite eligible donors near you when stock runs low, and see who is on their way.")</p></div>
+        <div class="lp-card lp-reveal"><i class="bi bi-truck"></i><h5>@T("Donation caravans")</h5><p>@T("Plan a donation day and notify every eligible donor in range automatically.")</p></div>
+        <div class="lp-card lp-reveal"><i class="bi bi-file-earmark-bar-graph"></i><h5>@T("Clear reports")</h5><p>@T("Excel reports for admins, managers and staff, covering stock, requests, users and more.")</p></div>
+    </div>
+    <div class="text-center mt-4 lp-reveal"><a class="btn btn-outline-danger btn-lg" href="#contact" data-topic="HospitalJoin"><i class="bi bi-hospital"></i> @T("Add your hospital")</a></div>
+</div></section>
+
+@* ============ FAQ ============ *@
+<section class="lp-section alt" id="faq"><div class="container" style="max-width:820px">
+    <div class="lp-head lp-reveal"><span>@T("FAQ")</span><h2>@T("Questions people ask")</h2></div>
+    <div class="accordion lp-faq lp-reveal" id="faqList">
+        @{
+            var faq = new[]
+            {
+                ("Is donating blood safe?", "Yes. Sterile, single-use equipment is used for every donor, and trained staff check your health first."),
+                ("How often can I donate?", "Men can donate every 90 days and women every 120 days. Blood Bridge tracks your waiting period and tells you when you're ready again."),
+                ("Does it hurt?", "You feel a quick pinch when the needle goes in. Most people say the rest is painless."),
+                ("Who sees my health information?", "Only what you choose to share. If the health check finds a temporary reason you can't donate, the hospital is told just that reason, so your absence isn't mistaken for a refusal."),
+                ("How do hospitals join?", "Hospital accounts are created by the system admin after verification. Send us a message below and we'll get in touch.")
+            };
+        }
+        @for (var i = 0; i < faq.Length; i++)
+        {
+            <div class="accordion-item">
+                <h2 class="accordion-header"><button class="accordion-button @(i == 0 ? "" : "collapsed")" type="button" data-bs-toggle="collapse" data-bs-target="#faq@(i)" aria-expanded="@(i == 0 ? "true" : "false")">@T(faq[i].Item1)</button></h2>
+                <div id="faq@(i)" class="accordion-collapse collapse @(i == 0 ? "show" : "")" data-bs-parent="#faqList"><div class="accordion-body">@T(faq[i].Item2)</div></div>
+            </div>
+        }
+    </div>
+</div></section>
+
+@* ============ CONTACT US ============ *@
+<section class="lp-section" id="contact"><div class="container">
+    <div class="lp-head lp-reveal"><span>@T("Contact")</span><h2>@T("Contact us")</h2><p>@T("Questions, feedback, or want your hospital on Blood Bridge? Send us a message and the system admin will reply by email.")</p></div>
+    <div class="row g-4">
+        <div class="col-lg-7"><div class="lp-panel lp-reveal">
+            <form asp-controller="Contact" asp-action="Index" method="post">
+                <input type="hidden" name="from" value="landing" />
+                <div class="d-none" aria-hidden="true"><input name="Website" tabindex="-1" autocomplete="off" /></div>
+                <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label" for="cName">@T("Your name")</label><input class="form-control" id="cName" name="Name" maxlength="100" required autocomplete="name" /></div>
+                    <div class="col-md-6"><label class="form-label" for="cEmail">@T("Email")</label><input class="form-control" id="cEmail" name="Email" type="email" maxlength="200" required autocomplete="email" /></div>
+                    <div class="col-12"><label class="form-label" for="cTopic">@T("Topic")</label>
+                        <select class="form-select" id="cTopic" name="Topic">
+                            @foreach (var t in Enum.GetValues<ContactTopic>()) { <option value="@t">@T(t.Label())</option> }
+                        </select></div>
+                    <div class="col-12"><label class="form-label" for="cMsg">@T("Message")</label><textarea class="form-control" id="cMsg" name="Message" rows="5" minlength="10" maxlength="2000" required placeholder="@T("Tell us what you need…")"></textarea>
+                        <div class="form-text">@T("Please don't include passwords or medical details.")</div></div>
+                </div>
+                <button class="btn btn-danger mt-3 px-4"><i class="bi bi-send"></i> @T("Send message")</button>
+            </form>
+        </div></div>
+        <div class="col-lg-5"><div class="lp-panel h-100 lp-reveal">
+            <ul class="lp-contact-list">
+                <li><i class="bi bi-envelope-paper-heart"></i><div><b>@T("We read every message")</b><span>@T("The system admin reads each message and replies by email.")</span></div></li>
+                <li><i class="bi bi-hospital"></i><div><b>@T("Are you a hospital?")</b><span>@T("Choose “Add my hospital to Blood Bridge” as the topic and we'll set up your account.")</span></div></li>
+                <li><i class="bi bi-life-preserver"></i><div><b>@T("Need help with your account?")</b><span>@T("Pick “Account issue” and tell us what happened.")</span></div></li>
+            </ul>
+        </div></div>
+    </div>
+</div></section>
+
+@* ============ CTA الأخير ============ *@
+<section class="lp-final"><div class="container lp-reveal">
+    <h2>@T("Ready to be someone's hero?")</h2>
+    <p>@T("Join Blood Bridge today. It's free, and it saves lives.")</p>
+    <div class="lp-cta justify-content-center">
+        <a class="btn btn-light btn-lg" asp-controller="Account" asp-action="RegisterDonor"><i class="bi bi-heart-fill text-danger"></i> @T("Become a donor")</a>
+        <a class="btn btn-outline-light btn-lg" asp-controller="Account" asp-action="Login">@T("Sign in")</a>
+    </div>
+</div></section>

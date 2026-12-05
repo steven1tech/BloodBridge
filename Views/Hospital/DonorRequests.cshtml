@@ -1,0 +1,84 @@
+@model List<DonorChangeRequest>
+@{
+    ViewData["Title"] = "Donor requests";
+    var pending = Model.Where(r => r.Status == ChangeStatus.Pending).ToList();
+    var history = Model.Where(r => r.Status != ChangeStatus.Pending).ToList();
+}
+<div class="page-head"><div><h3>@T("Donor requests")</h3><p>@T("Donors ask to correct details that are fixed on their profile. Check the document they attached, then approve or reject. You can't edit the requested value.")</p></div></div>
+
+@if (!pending.Any())
+{
+    <div class="card mb-4"><div class="card-body"><div class="empty-state"><i class="bi bi-inbox"></i>@T("No requests waiting for review.")</div></div></div>
+}
+@foreach (var r in pending)
+{
+    var donor = r.Donor!;
+    <div class="card mb-3"><div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+            <div>
+                <h5 class="mb-0">@donor.User!.FullName</h5>
+                <div class="small text-muted ltr">@donor.User.Email@(string.IsNullOrEmpty(donor.User.PhoneNumber) ? "" : " · " + donor.User.PhoneNumber)</div>
+            </div>
+            <div class="text-end"><span class="badge bg-warning">@T("Pending")</span>
+                <div class="small text-muted"><time data-utc="@r.CreatedAt.Iso()">@r.CreatedAt.ToString("g")</time></div></div>
+        </div>
+
+        <div class="change-line mb-3">
+            <span class="chip"><i class="bi @r.Field.Icon()"></i> @T(r.Field.Label())</span>
+            <span>@DonorChangeRequest.Show(r.Field, r.OldValue)</span>
+            <i class="bi bi-arrow-right"></i>
+            <b>@DonorChangeRequest.Show(r.Field, r.NewValue)</b>
+        </div>
+        @if (!string.IsNullOrEmpty(r.Reason)) { <p class="text-muted mb-3"><i class="bi bi-chat-left-text me-1"></i>@r.Reason</p> }
+
+        @* ---------- المستند اللي بيثبت القيمة الجديدة ---------- *@
+        @if (!string.IsNullOrEmpty(r.ProofFile))
+        {
+            <div class="proof-box mb-3">
+                @if (UploadHelper.IsImage(r.ProofFile))
+                {
+                    <a asp-controller="Proofs" asp-action="Get" asp-route-id="@r.Id" target="_blank" rel="noopener"><img src="@Url.Action("Get", "Proofs", new { id = r.Id })" alt="@T("Supporting document")" /></a>
+                }
+                else { <span class="proof-icon"><i class="bi bi-file-earmark-pdf"></i></span> }
+                <div class="flex-grow-1"><b>@T("Supporting document")</b><div class="small text-muted ltr">@r.ProofName</div></div>
+                <a class="btn btn-sm btn-outline-secondary" asp-controller="Proofs" asp-action="Get" asp-route-id="@r.Id" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> @T("Open document")</a>
+            </div>
+        }
+        else
+        {
+            <div class="warn-banner warn"><i class="bi bi-exclamation-triangle-fill"></i><div>@T("No supporting document was attached to this request, so it can't be approved. Reject it and ask the donor to send it again with a document.")</div></div>
+        }
+
+        <form method="post" asp-action="ApproveDonorRequest" asp-route-id="@r.Id">
+            <label class="form-label small">@T("Note to the donor (optional)")</label>
+            <input name="note" class="form-control" maxlength="500" />
+            <div class="d-flex gap-2 mt-3">
+                <button class="btn btn-success btn-sm" disabled="@string.IsNullOrEmpty(r.ProofFile)"><i class="bi bi-check2-circle"></i> @T("Approve")</button>
+                <button class="btn btn-outline-danger btn-sm" formaction="@Url.Action("RejectDonorRequest", new { id = r.Id })" data-confirm="@T("Reject this request?")"><i class="bi bi-x-circle"></i> @T("Reject")</button>
+            </div>
+        </form>
+    </div></div>
+}
+
+@if (history.Any())
+{
+    <div class="card"><div class="card-body table-responsive">
+        <div class="card-title-row"><h5>@T("Reviewed requests")</h5></div>
+        <table class="table align-middle mb-0">
+            <thead><tr><th>@T("Donor")</th><th>@T("Detail")</th><th>@T("Change")</th><th>@T("Status")</th><th>@T("Reviewed by")</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var r in history)
+            {
+                <tr>
+                    <td><b>@r.Donor!.User!.FullName</b></td>
+                    <td>@T(r.Field.Label())</td>
+                    <td>@DonorChangeRequest.Show(r.Field, r.OldValue) → <b>@DonorChangeRequest.Show(r.Field, r.Status == ChangeStatus.Approved ? r.FinalValue : r.NewValue)</b></td>
+                    <td><span class="badge bg-@r.Status.Color()">@T(r.Status.ToString())</span>@if (!string.IsNullOrEmpty(r.ReviewNote)) { <div class="small text-muted">@r.ReviewNote</div> }</td>
+                    <td>@r.ReviewedBy<div class="small text-muted"><time data-utc="@r.ReviewedAt?.Iso()">@r.ReviewedAt?.ToString("g")</time></div></td>
+                    <td class="text-end">@if (!string.IsNullOrEmpty(r.ProofFile)) { <a class="btn btn-sm btn-outline-secondary" asp-controller="Proofs" asp-action="Get" asp-route-id="@r.Id" target="_blank" rel="noopener"><i class="bi bi-paperclip"></i></a> }</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div></div>
+}

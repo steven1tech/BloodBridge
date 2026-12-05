@@ -1,0 +1,28 @@
+@model List<DonorChangeRequest>
+@{ ViewData["Title"] = "Donor requests"; }
+<div class="page-head"><div><h3>@T("Donor requests")</h3><p>@T("Requests donors sent to hospitals to correct fixed details, with their documents. The decision belongs to the hospital's admin.")</p></div></div>
+<div class="card"><div class="card-body table-responsive">
+@if (!Model.Any()) { <div class="empty-state"><i class="bi bi-inbox"></i>@T("No requests yet.")</div> }
+else
+{
+    <table class="table table-hover align-middle">
+        <thead><tr><th>@T("Donor")</th><th>@T("Detail")</th><th>@T("Change")</th><th>@T("Hospital")</th><th>@T("Status")</th><th>@T("Document")</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td><b>@r.Donor!.User!.FullName</b><div class="small text-muted ltr">@r.Donor.User.Email</div></td>
+                <td>@T(r.Field.Label())</td>
+                <td>@DonorChangeRequest.Show(r.Field, r.OldValue) → <b>@DonorChangeRequest.Show(r.Field, r.Status == ChangeStatus.Approved ? r.FinalValue : r.NewValue)</b>
+                    @if (!string.IsNullOrEmpty(r.Reason)) { <div class="small text-muted">@r.Reason</div> }</td>
+                <td>@r.Hospital!.Name</td>
+                <td><span class="badge bg-@r.Status.Color()">@T(r.Status.ToString())</span>
+                    @if (r.ReviewedBy != null) { <div class="small text-muted">@r.ReviewedBy</div> }
+                    @if (!string.IsNullOrEmpty(r.ReviewNote)) { <div class="small text-muted">@r.ReviewNote</div> }</td>
+                <td>@if (!string.IsNullOrEmpty(r.ProofFile)) { <a class="btn btn-sm btn-outline-secondary" asp-controller="Proofs" asp-action="Get" asp-route-id="@r.Id" target="_blank" rel="noopener"><i class="bi bi-paperclip"></i> @T("Open document")</a> } else { <span class="text-muted">—</span> }</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+</div></div>

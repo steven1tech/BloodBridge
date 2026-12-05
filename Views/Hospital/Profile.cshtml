@@ -1,0 +1,19 @@
+@model HospitalProfileVM
+@{ ViewData["Title"] = "Hospital profile"; }
+<div class="page-head"><div><h3>@T("Hospital profile")</h3><p>@T("The pin below is used to calculate distances to other hospitals and donors, so place it exactly on your hospital.")</p></div></div>
+<div class="card form-page"><div class="card-body">
+<form asp-action="Profile" method="post">
+    <partial name="_ValidationSummary" />
+    <div class="row g-3">
+        <div class="col-md-8"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" /></div>
+        <div class="col-12"><label asp-for="Address" class="form-label"></label><input asp-for="Address" class="form-control" /></div>
+        <div class="col-12"><label class="form-label">@T("Location")</label>
+            <div class="row g-2 mb-2">
+                <div class="col"><input asp-for="Latitude" class="form-control" type="number" step="any" placeholder="@T("Latitude")" /></div>
+                <div class="col"><input asp-for="Longitude" class="form-control" type="number" step="any" placeholder="@T("Longitude")" /></div>
+            </div>
+            <partial name="_LocationPicker" /></div>
+    </div>
+    <button class="btn btn-danger mt-4">@T("Save changes")</button>
+</form></div></div>

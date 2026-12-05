@@ -1,0 +1,88 @@
+@model DonorChangeVM
+@{
+    ViewData["Title"] = "Request a change";
+    var d = (Donor)ViewBag.Donor;
+    var pending = (List<DonorField>)ViewBag.PendingFields;
+    var hospitals = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Hospitals;
+}
+<div class="page-head"><div><h3>@T("Request a change")</h3><p>@T("Some details can't be edited directly. Choose what to correct and a hospital to review it. Its admin will apply the change or tell you why not.")</p></div>
+    <a asp-action="Profile" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> @T("My health profile")</a></div>
+
+<form asp-action="RequestChange" method="post" enctype="multipart/form-data" class="form-page wide">
+<partial name="_ValidationSummary" />
+
+<div class="card form-card mb-3"><div class="card-body">
+    <div class="form-card-head"><span class="step-no">1</span><div><h5>@T("What needs to change?")</h5><small>@T("One open request per detail.")</small></div></div>
+    <div class="row g-2">
+    @foreach (var f in Enum.GetValues<DonorField>())
+    {
+        var isPending = pending.Contains(f);
+        var current = f switch
+        {
+            DonorField.BloodGroup => T(d.BloodGroup.Label()),
+            DonorField.DateOfBirth => d.DateOfBirth.ToString("dd MMM yyyy"),
+            _ => d.LastDonationDate?.ToString("dd MMM yyyy") ?? "—"
+        };
+        <div class="col-md-4">
+            <input type="radio" class="btn-check field-radio" name="Field" id="f_@f" value="@f" checked="@(Model.Field == f)" disabled="@isPending" />
+            <label class="choice-card" for="f_@f">
+                <i class="bi @f.Icon()"></i>
+                <b>@T(f.Label())</b>
+                <small>@T("Now"): @current</small>
+                @if (isPending) { <span class="badge bg-warning mt-1">@T("Pending")</span> }
+            </label>
+        </div>
+    }
+    </div>
+</div></div>
+
+<div class="card form-card mb-3"><div class="card-body">
+    <div class="form-card-head"><span class="step-no">2</span><div><h5>@T("The correct value")</h5><small>@T("The hospital's admin can only approve or reject exactly what you request here.")</small></div></div>
+    <div id="chgBlood">
+        <label asp-for="NewBloodGroup" class="form-label"></label>
+        <select asp-for="NewBloodGroup" asp-items="SelectLists.BloodGroups()" class="form-select"><option value="">@T("Choose…")</option></select>
+    </div>
+    <div id="chgDate" style="display:none">
+        <label asp-for="NewDate" class="form-label"></label>
+        <input asp-for="NewDate" class="form-control" type="date" id="newDate"
+               data-max-dob="@DateTime.Today.AddYears(-18).ToString("yyyy-MM-dd")" data-max-today="@DateTime.Today.ToString("yyyy-MM-dd")" />
+    </div>
+</div></div>
+
+<div class="card form-card mb-3"><div class="card-body">
+    <div class="form-card-head"><span class="step-no">3</span><div><h5>@T("Proof document")</h5><small>@T("Attach a clear photo or PDF that proves the new value, such as a lab report, ID or donation certificate.")</small></div><i class="bi bi-paperclip head-icon"></i></div>
+    <label class="form-label" for="proof">@T("Photo or PDF")</label>
+    <input type="file" class="form-control" id="proof" name="proof" accept="image/png,image/jpeg,image/webp,application/pdf" required />
+    <div class="form-text">@T("JPG, PNG, WEBP or PDF, up to 5 MB. Only the hospital you choose and the system admin can see it.")</div>
+</div></div>
+
+<div class="card form-card mb-3"><div class="card-body">
+    <div class="form-card-head"><span class="step-no">4</span><div><h5>@T("Which hospital should review it?")</h5><small>@T("Pick any hospital you trust. Nearest first when your location is saved.")</small></div></div>
+    <div class="row g-3">
+        <div class="col-12"><label asp-for="HospitalId" class="form-label"></label>
+            <select asp-for="HospitalId" asp-items="hospitals" class="form-select"><option value="">@T("Choose a hospital…")</option></select></div>
+        <div class="col-12"><label asp-for="Reason" class="form-label">@T("Note for the hospital (optional)")</label>
+            <textarea asp-for="Reason" class="form-control" rows="3" maxlength="500" placeholder="@T("For example: my lab result shows a different blood group.")"></textarea></div>
+    </div>
+</div></div>
+
+<button class="btn btn-danger px-4"><i class="bi bi-send"></i> @T("Send request")</button>
+<a asp-action="Profile" class="btn btn-link">@T("Cancel")</a>
+</form>
+
+@section Scripts {
+<script>
+(function () {
+    var blood = document.getElementById("chgBlood"), date = document.getElementById("chgDate"), input = document.getElementById("newDate");
+    function sync() {
+        var checked = document.querySelector(".field-radio:checked");
+        var v = checked ? checked.value : "BloodGroup";
+        blood.style.display = v === "BloodGroup" ? "" : "none";
+        date.style.display = v === "BloodGroup" ? "none" : "";
+        input.max = v === "DateOfBirth" ? input.dataset.maxDob : input.dataset.maxToday;
+    }
+    document.querySelectorAll(".field-radio").forEach(function (r) { r.addEventListener("change", sync); });
+    sync();
+})();
+</script>
+}

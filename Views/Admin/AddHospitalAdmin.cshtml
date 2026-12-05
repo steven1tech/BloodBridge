@@ -1,0 +1,16 @@
+@model AddHospitalAdminVM
+@{ ViewData["Title"] = "Add hospital admin"; }
+<div class="page-head"><div><h3>@T("Add hospital admin")</h3><p>@T("New Hospital Admin account for {0}.", (string)ViewBag.HospitalName)</p></div></div>
+<div class="card form-page narrow"><div class="card-body">
+<form asp-action="AddHospitalAdmin" method="post">
+    <input type="hidden" asp-for="HospitalId" />
+    <partial name="_ValidationSummary" />
+    <div class="row g-3">
+        <div class="col-md-6"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" /></div>
+        <div class="col-12"><label class="form-label">@T("Gender")</label><partial name="_GenderPicker" model='new GenderPickerModel("Gender", Model.Gender)' /></div>
+        <div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" autocomplete="off" /></div>
+        <div class="col-md-6"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control" autocomplete="new-password" /></div>
+    </div>
+    <div class="mt-4"><button class="btn btn-danger">@T("Create account")</button> <a asp-action="HospitalDetails" asp-route-id="@Model.HospitalId" class="btn btn-link">@T("Cancel")</a></div>
+</form></div></div>

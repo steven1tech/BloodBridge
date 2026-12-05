@@ -1,0 +1,99 @@
+@model DonorProfileVM
+@{
+    ViewData["Title"] = "My health profile";
+    var d = (Donor)ViewBag.Donor;
+    var requests = (List<DonorChangeRequest>)ViewBag.Requests;
+    var age = Donor.AgeOf(d.DateOfBirth);
+}
+<div class="page-head"><div><h3>@T("My donor profile")</h3><p>@T("Your location decides which hospitals can find you, so make sure the pin is exactly where you are.")</p></div></div>
+
+<div class="row g-3">
+    <div class="col-xl-8">
+        <form asp-action="Profile" method="post">
+            <partial name="_ValidationSummary" />
+
+            @* ---------- بيانات ثابتة: للعرض بس، التغيير بطلب لمستشفى ---------- *@
+            <div class="card form-card mb-3"><div class="card-body">
+                <div class="form-card-head"><span class="step-no"><i class="bi bi-heart-pulse"></i></span><div><h5>@T("Health information")</h5><small>@T("These details are fixed. To correct one, send a request to a hospital and its admin will review it.")</small></div></div>
+
+                <div class="locked-field mb-2">
+                    <span class="blood-pill big">@T(d.BloodGroup.Label())</span>
+                    <div class="flex-grow-1"><b>@T("Blood group")</b><small>@T("Confirmed by a lab test, so it can't be edited directly.")</small></div>
+                    <a asp-action="RequestChange" asp-route-field="BloodGroup" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil-square"></i> @T("Request a change")</a>
+                </div>
+                <div class="locked-field mb-2">
+                    <span class="step-no"><i class="bi bi-cake2"></i></span>
+                    <div class="flex-grow-1"><b>@d.DateOfBirth.ToString("dd MMM yyyy")</b><small>@T("Date of birth") · @T("{0} years old", age)</small></div>
+                    <a asp-action="RequestChange" asp-route-field="DateOfBirth" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil-square"></i> @T("Request a change")</a>
+                </div>
+                <div class="locked-field">
+                    <span class="step-no"><i class="bi bi-calendar-check"></i></span>
+                    <div class="flex-grow-1"><b>@(d.LastDonationDate?.ToString("dd MMM yyyy") ?? "—")</b><small>@T("Last donation date") · @T("Updated automatically when a hospital records your donation.")</small></div>
+                    <a asp-action="RequestChange" asp-route-field="LastDonationDate" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil-square"></i> @T("Request a change")</a>
+                </div>
+            </div></div>
+
+            @* ---------- الموقع ---------- *@
+            <div class="card form-card mb-3"><div class="card-body">
+                <div class="form-card-head"><span class="step-no"><i class="bi bi-geo-alt"></i></span><div><h5>@T("Location")</h5><small>@T("Hospitals near you can invite you when your blood group is needed.")</small></div></div>
+                <div class="mb-3"><label asp-for="Address" class="form-label"></label><input asp-for="Address" class="form-control" /></div>
+                <div class="row g-2 mb-2">
+                    <div class="col"><input asp-for="Latitude" class="form-control" type="number" step="any" placeholder="@T("Latitude")" /></div>
+                    <div class="col"><input asp-for="Longitude" class="form-control" type="number" step="any" placeholder="@T("Longitude")" /></div>
+                </div>
+                <partial name="_LocationPicker" />
+            </div></div>
+
+            @* ---------- الإتاحة ---------- *@
+            <div class="card form-card mb-3"><div class="card-body">
+                <label class="switch-card" for="IsAvailable">
+                    <span class="step-no"><i class="bi bi-toggle-on"></i></span>
+                    <span class="flex-grow-1"><b>@T("Available to donate")</b><small>@T("When this is off, hospitals won't invite you and you can't join caravans.")</small></span>
+                    <span class="form-check form-switch m-0"><input asp-for="IsAvailable" class="form-check-input" role="switch" /></span>
+                </label>
+            </div></div>
+
+            <button class="btn btn-danger px-4"><i class="bi bi-check2-circle"></i> @T("Save profile")</button>
+        </form>
+
+        @* ---------- طلبات التغيير ---------- *@
+        <div class="card mt-3"><div class="card-body table-responsive">
+            <div class="card-title-row"><h5>@T("My change requests")</h5><a asp-action="RequestChange" class="small">@T("New request")</a></div>
+            @if (!requests.Any())
+            {
+                <div class="text-muted">@T("You haven't sent any change requests.")</div>
+            }
+            else
+            {
+                <table class="table align-middle mb-0" data-no-search>
+                    <thead><tr><th>@T("Detail")</th><th>@T("Change")</th><th>@T("Hospital")</th><th>@T("Status")</th></tr></thead>
+                    <tbody>
+                    @foreach (var r in requests)
+                    {
+                        <tr>
+                            <td><i class="bi @r.Field.Icon() text-danger me-1"></i>@T(r.Field.Label())</td>
+                            <td>@DonorChangeRequest.Show(r.Field, r.OldValue) → <b>@DonorChangeRequest.Show(r.Field, r.Status == ChangeStatus.Approved ? r.FinalValue : r.NewValue)</b></td>
+                            <td>@r.Hospital?.Name@if (!string.IsNullOrEmpty(r.ProofFile)) { <a class="ms-1" asp-controller="Proofs" asp-action="Get" asp-route-id="@r.Id" target="_blank" rel="noopener" title="@T("Open document")"><i class="bi bi-paperclip"></i></a> }</td>
+                            <td><span class="badge bg-@r.Status.Color()">@T(r.Status.ToString())</span>
+                                @if (!string.IsNullOrEmpty(r.ReviewNote)) { <div class="small text-muted mt-1">@r.ReviewNote</div> }</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            }
+        </div></div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="card side-note sticky-xl-top"><div class="card-body text-center">
+            <span class="blood-pill big mb-3">@T(d.BloodGroup.Label())</span>
+            <div class="mini-stats mb-3">
+                <div class="mini-stat"><b>@age</b><span>@T("Age")</span></div>
+                <div class="mini-stat"><b>@d.CooldownDays</b><span>@T("Days between donations")</span></div>
+            </div>
+            <div class="small text-muted">@(d.Gender == Gender.Female ? T("Women can donate again 120 days after their last donation.") : T("Men can donate again 90 days after their last donation."))</div>
+            <hr />
+            <a asp-controller="Account" asp-action="Profile" class="small"><i class="bi bi-person-circle"></i> @T("Edit name and picture")</a>
+        </div></div>
+    </div>
+</div>

@@ -1,0 +1,13 @@
+@model List<ActivityLog>
+<div class="card"><div class="card-body table-responsive">
+@if (!Model.Any()) { <div class="empty-state"><i class="bi bi-clock-history"></i>@T("No activity yet.")</div> }
+else
+{
+<table class="table table-hover align-middle"><thead><tr><th>@T("Time")</th><th>@T("User")</th><th>@T("Action")</th><th>@T("Details")</th></tr></thead><tbody>
+@foreach (var a in Model)
+{
+    <tr><td class="text-nowrap"><time data-utc="@a.CreatedAt.Iso()">@T("{0} UTC", a.CreatedAt.ToString("yyyy-MM-dd HH:mm"))</time></td><td>@a.UserName</td><td><b>@T(a.Action)</b></td><td class="text-muted">@a.Details</td></tr>
+}
+</tbody></table>
+}
+</div></div>

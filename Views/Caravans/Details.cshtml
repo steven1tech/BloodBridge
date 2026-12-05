@@ -1,0 +1,72 @@
+@model CaravanDetailsVM
+@{
+    var c = Model.Campaign;
+    ViewData["Title"] = c.Title;
+    var isManager = User.IsInRole(Roles.Manager);
+    var going = Model.Participants.Count(p => p.Response == CampaignResponse.Going);
+    var attended = Model.Participants.Count(p => p.Response == CampaignResponse.Attended);
+}
+<div class="page-head">
+    <div><h3>@c.Title <span class="badge bg-@c.Status.Color() align-middle ms-1">@T(c.Status)</span></h3>
+        <p><i class="bi bi-clock"></i> @c.StartsAt.ToString("ddd dd MMM yyyy, HH:mm")@(c.EndsAt != null ? " – " + c.EndsAt.Value.ToString("HH:mm") : "") · <i class="bi bi-geo-alt"></i> @c.LocationName</p></div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> @T("All caravans")</a>
+        @if (isManager && c.Status == CampaignStatus.Scheduled)
+        {
+            <form asp-action="Cancel" asp-route-id="@c.Id" method="post" data-confirm="@T("Cancel this caravan? Every donor who was notified will be told it is cancelled.")" data-confirm-title="@T("Cancel caravan")" data-confirm-button="@T("Cancel caravan")"><button class="btn btn-outline-danger">@T("Cancel caravan")</button></form>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="card stat tone-info"><div class="stat-icon"><i class="bi bi-megaphone"></i></div><div><div class="label">@T("Donors notified")</div><div class="value">@c.NotifiedCount</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card stat tone-success"><div class="stat-icon"><i class="bi bi-check2-circle"></i></div><div><div class="label">@T("Going")</div><div class="value">@going</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card stat tone-danger"><div class="stat-icon"><i class="bi bi-droplet-fill"></i></div><div><div class="label">@T("Donated")</div><div class="value">@attended</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card stat tone-warning"><div class="stat-icon"><i class="bi bi-bullseye"></i></div><div><div class="label">@T("Radius")</div><div class="value">@c.RadiusKm <span class="fs-6">@T("km")</span></div></div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-5"><div class="card h-100"><div class="card-body">
+        <h5>@T("Details")</h5>
+        <dl class="kv">
+            <dt>@T("Venue")</dt><dd>@c.LocationName</dd>
+            @if (!string.IsNullOrEmpty(c.Address)) { <dt>@T("Address")</dt><dd>@c.Address</dd> }
+            <dt>@T("Target")</dt><dd>@(c.TargetBloodGroup != null ? c.TargetBloodGroup.Value.Label() + " " + T("donors") : T("All blood groups"))</dd>
+            <dt>@T("Created by")</dt><dd>@c.CreatedBy</dd>
+            @if (!string.IsNullOrEmpty(c.Description)) { <dt>@T("Notes")</dt><dd>@c.Description</dd> }
+        </dl>
+    </div></div></div>
+    <div class="col-lg-7"><div class="card h-100"><div class="card-body"><div id="map" style="height:260px"></div></div></div></div>
+</div>
+
+<div class="card"><div class="card-body table-responsive">
+    <h5>@T("Donors ({0})", Model.Participants.Count)</h5>
+    @if (!Model.Participants.Any()) { <div class="empty-state"><i class="bi bi-people"></i>@T("No donors were in range of this caravan.")</div> }
+    else
+    {
+        <table class="table table-hover align-middle"><thead><tr><th>@T("Donor")</th><th>@T("Group")</th><th>@T("Distance")</th><th>@T("Response")</th><th></th></tr></thead><tbody>
+        @foreach (var p in Model.Participants)
+        {
+            <tr><td><b>@(p.Donor!.User!.FullName)</b><div class="small text-muted">@p.Donor.User.PhoneNumber</div></td>
+                <td><span class="blood-pill">@T(p.Donor.BloodGroup.Label())</span></td>
+                <td class="dist">@T("{0} km", p.DistanceKm)</td>
+                <td><span class="badge bg-@p.Response.Color()">@T(p.Response)</span>@if (p.HealthCheckAt != null) { <div class="small mt-1"><span class="chip"><i class="bi bi-shield-check"></i> @T("Health check passed")</span></div> }
+                    @if (p.Response == CampaignResponse.Deferred)
+                    {
+                        <div class="small mt-1 deferral-note"><i class="bi bi-heart-pulse"></i> @T("Temporary medical reason, not a refusal:")
+                            <div class="d-flex flex-wrap gap-1 mt-1">@foreach (var q in HealthScreening.FromCsv(p.DeferralReasons)) { <span class="chip">@T(q.Short)</span> }</div></div>
+                    }</td>
+                <td class="text-end">
+                @if (c.Status != CampaignStatus.Cancelled && p.Response != CampaignResponse.Attended && p.Response != CampaignResponse.Deferred)
+                {
+                    <form asp-action="Attend" asp-route-id="@p.Id" method="post" data-confirm="@T("Record that this donor donated at the caravan? A unit will be added to your stock and their waiting period will start.")" data-confirm-title="@T("Record donation")" data-confirm-button="@T("Record donation")"><button class="btn btn-sm btn-success">@T("Mark as donated")</button></form>
+                }
+                </td></tr>
+        }
+        </tbody></table>
+    }
+</div></div>
+
+@section Scripts {
+    <script>drawMap(@c.Latitude, @c.Longitude, [], { youLabel: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(c.LocationName)), radiusKm: @c.RadiusKm });</script>
+}

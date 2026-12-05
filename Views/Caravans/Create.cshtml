@@ -1,0 +1,26 @@
+@model CaravanVM
+@{ ViewData["Title"] = "New caravan"; }
+<div class="page-head"><div><h3>@T("New donation caravan")</h3><p>@T("Set the date and the place. Every eligible donor within the radius gets a notification (donors still in their waiting period on that date are skipped).")</p></div></div>
+<div class="card form-page wide"><div class="card-body">
+<form asp-action="Create" method="post"
+      data-confirm="@T("Create this caravan and notify all eligible donors in the area?")" data-confirm-title="@T("Create caravan")" data-confirm-button="@T("Create and notify")">
+    <partial name="_ValidationSummary" />
+    <div class="row g-3">
+        <div class="col-12"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" placeholder="@T("Corniche donation day")" /></div>
+        <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="2" placeholder="@T("What should donors bring? Any instructions?")"></textarea></div>
+        <div class="col-md-6"><label asp-for="StartsAt" class="form-label"></label><input asp-for="StartsAt" class="form-control" type="datetime-local" /></div>
+        <div class="col-md-6"><label asp-for="EndsAt" class="form-label"></label><input asp-for="EndsAt" class="form-control" type="datetime-local" /></div>
+        <div class="col-md-6"><label asp-for="LocationName" class="form-label"></label><input asp-for="LocationName" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="Address" class="form-label"></label><input asp-for="Address" class="form-control" /></div>
+        <div class="col-12"><label class="form-label">@T("Caravan location")</label>
+            <div class="row g-2 mb-2">
+                <div class="col"><input asp-for="Latitude" class="form-control" type="number" step="any" placeholder="@T("Latitude")" /></div>
+                <div class="col"><input asp-for="Longitude" class="form-control" type="number" step="any" placeholder="@T("Longitude")" /></div>
+            </div>
+            <partial name="_LocationPicker" /></div>
+        <div class="col-md-6"><label asp-for="RadiusKm" class="form-label"></label><input asp-for="RadiusKm" class="form-control" type="number" min="1" max="300" /></div>
+        <div class="col-md-6"><label asp-for="TargetBloodGroup" class="form-label"></label>
+            <select asp-for="TargetBloodGroup" asp-items="SelectLists.BloodGroups()" class="form-select"><option value="">@T("All blood groups")</option></select></div>
+    </div>
+    <div class="mt-4"><button class="btn btn-danger"><i class="bi bi-megaphone-fill"></i> @T("Create caravan")</button> <a asp-action="Index" class="btn btn-link">@T("Cancel")</a></div>
+</form></div></div>

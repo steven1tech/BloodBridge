@@ -1,0 +1,19 @@
+@model List<TransferRequest>
+@{ ViewData["Title"] = "Outgoing transfers"; }
+<div class="page-head"><div><h3>@T("Outgoing transfer requests")</h3><p>@T("Blood you requested from other hospitals. Confirm receipt when it arrives.")</p></div></div>
+<div class="card"><div class="card-body table-responsive">
+@if (!Model.Any()) { <div class="empty-state"><i class="bi bi-box-arrow-up-right"></i>@T("No outgoing requests yet.")</div> }
+else
+{
+<table class="table table-hover align-middle"><thead><tr><th>@T("Request")</th><th>@T("From hospital")</th><th>@T("Units")</th><th>@T("Distance")</th><th>@T("Status")</th><th></th></tr></thead><tbody>
+@foreach (var t in Model)
+{
+    <tr><td><a asp-controller="Requests" asp-action="Details" asp-route-id="@t.BloodRequestId">#@t.BloodRequestId</a> <span class="blood-pill ms-1">@(t.BloodRequest!.BloodGroup.Label())</span> <span class="small text-muted">@T(t.BloodRequest.Component.Label())</span></td>
+        <td><b>@(t.SupplyingHospital!.Name)</b></td><td>@t.Quantity</td><td class="dist">@T("{0} km", t.DistanceKm)</td>
+        <td><span class="badge bg-@t.Status.Color()">@T(t.Status)</span></td>
+        <td class="text-end">@if (t.Status == TransferStatus.Dispatched && (User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Staff)))
+            { <form asp-action="Receive" asp-route-id="@t.Id" method="post"><button class="btn btn-sm btn-success">@T("Confirm receipt")</button></form> }</td></tr>
+}
+</tbody></table>
+}
+</div></div>

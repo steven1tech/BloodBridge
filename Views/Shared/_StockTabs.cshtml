@@ -1,0 +1,27 @@
+@model List<StockCell>
+@* تابات لكل مكوّن (دم كامل / بلازما / صفائح) وتحت كل تاب أكياس الفصائل *@
+@{
+    var id = (ViewData["Id"] as string) ?? "stock";
+    var comps = Enum.GetValues<BloodComponent>();
+}
+<ul class="nav nav-pills mb-3" role="tablist">
+@foreach (var comp in comps)
+{
+    var total = Model.Where(c => c.Component == comp).Sum(c => c.Quantity);
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(comp == comps[0] ? "active" : "")" data-bs-toggle="pill" data-bs-target="#@(id)-@comp" type="button" role="tab">
+            <i class="bi @comp.Icon()"></i> @T(comp.Label()) <span class="count">@total</span>
+        </button>
+    </li>
+}
+</ul>
+<div class="tab-content">
+@foreach (var comp in comps)
+{
+    <div class="tab-pane fade @(comp == comps[0] ? "show active" : "")" id="@(id)-@comp" role="tabpanel">
+        <div class="bags">
+            @foreach (var cell in Model.Where(c => c.Component == comp)) { <partial name="_BloodBag" model="cell" /> }
+        </div>
+    </div>
+}
+</div>

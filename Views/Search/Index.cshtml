@@ -1,0 +1,39 @@
+@model SearchVM
+@{
+    ViewData["Title"] = "Availability search";
+    var markers = Model.Results.Select(h => new { name = h.Hospital.Name, lat = h.Hospital.Latitude, lng = h.Hospital.Longitude, info = T("{0} units · {1} km", h.Quantity, h.DistanceKm), kind = "hospital" });
+}
+<div class="page-head"><div><h3>@T("Blood availability search")</h3><p>@T("Find which hospitals around you hold a blood group (whole blood, plasma or platelets), nearest first.")</p></div></div>
+<div class="card mb-4"><div class="card-body">
+<form method="get" asp-action="Index" class="row g-3 align-items-end">
+    <input type="hidden" name="go" value="true" />
+    <div class="col-md-3"><label asp-for="Component" class="form-label">@T("Product")</label><select asp-for="Component" asp-items="SelectLists.Components()" class="form-select"></select></div>
+    <div class="col-md-2"><label asp-for="Group" class="form-label">@T("Blood group")</label><select asp-for="Group" asp-items="SelectLists.BloodGroups()" class="form-select"></select></div>
+    <div class="col-md-2"><label asp-for="Quantity" class="form-label">@T("Min units")</label><input asp-for="Quantity" type="number" min="1" class="form-control" /></div>
+    <div class="col-md-3"><label asp-for="MaxKm" class="form-label">@T("Max distance (km)")</label><input asp-for="MaxKm" type="number" min="1" class="form-control" /></div>
+    <div class="col-md-2"><button class="btn btn-danger w-100"><i class="bi bi-search"></i> @T("Search")</button></div>
+</form></div></div>
+
+@if (Model.Searched)
+{
+    <div class="card mb-4"><div class="card-body"><div id="map"></div></div></div>
+    <div class="card"><div class="card-body table-responsive">
+    @if (!Model.Results.Any()) { <div class="empty-state"><i class="bi bi-search"></i>@T("No hospitals found. Try a larger distance.")</div> }
+    else
+    {
+        <table class="table table-hover align-middle"><thead><tr><th>@T("Hospital")</th><th>@T("Address")</th><th>@T("Phone")</th><th>@T("Distance")</th><th>@T("Available")</th></tr></thead><tbody>
+        @foreach (var h in Model.Results)
+        {
+            <tr><td><b>@h.Hospital.Name</b></td><td>@h.Hospital.Address</td><td>@h.Hospital.Phone</td><td class="dist">@T("{0} km", h.DistanceKm)</td><td>@T("{0} units", h.Quantity)</td></tr>
+        }
+        </tbody></table>
+    }
+    </div></div>
+}
+
+@section Scripts {
+    @if (Model.Searched)
+    {
+        <script>drawMap(@Model.Lat, @Model.Lng, @Html.Raw(System.Text.Json.JsonSerializer.Serialize(markers)), { youLabel: @J("Your hospital"), radiusKm: @Model.MaxKm });</script>
+    }
+}

@@ -1,0 +1,17 @@
+@model StockCell
+@{
+    var q = Model.Quantity;
+    var fill = Math.Min(100, q * 100 / 20);   // 20 وحدة = كيس مليان
+    var state = q == 0 ? "empty" : q < 5 ? "low" : "";
+}
+<div class="card bag-card @state">
+    <span class="blood-pill">@T(Model.Group.Label())</span>
+    <div class="bag-shape"><div class="bag-body"><div class="bag-fill" style="--fill:@(fill)%"></div></div></div>
+    <div>
+        <div class="bag-qty">@q</div>
+        @if (q == 0) { <div class="bag-sub warn">@T("Out of stock")</div> }
+        else if (q < 5) { <div class="bag-sub warn">@T("Low stock")</div> }
+        else { <div class="bag-sub">@T("units")</div> }
+        @if (Model.ExpiringSoon > 0) { <div class="bag-sub soon"><i class="bi bi-hourglass-split"></i> @T("{0} expiring", Model.ExpiringSoon)</div> }
+    </div>
+</div>

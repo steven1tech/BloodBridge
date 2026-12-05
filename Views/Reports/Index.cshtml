@@ -1,0 +1,156 @@
+@model ReportVM
+@{
+    ViewData["Title"] = "Reports";
+    var maxStock = Model.StockByGroup.Any() ? Math.Max(1, Model.StockByGroup.Values.Max()) : 1;
+    var maxRole = Model.UsersByRole.Any() ? Math.Max(1, Model.UsersByRole.Values.Max()) : 1;
+    var showPeriod = Model.Mode != "inventory";
+    var defaultPeriod = Model.Mode == "users" ? "Month" : "All";
+}
+<div class="page-head"><div><h3>@T("Reports")</h3><p>@T(Model.Scope)</p></div></div>
+
+@* ---------- اختيار الفترة (بيتطبّق على التقارير اللي ليها فترة) ---------- *@
+@if (showPeriod)
+{
+    <div class="period-bar mb-3">
+        <span class="period-label"><i class="bi bi-calendar-range"></i> @T("Report period")</span>
+        <div class="btn-group" role="group" aria-label="@T("Report period")">
+            <input type="radio" class="btn-check" name="reportPeriod" id="pMonth" value="Month" @(defaultPeriod == "Month" ? "checked" : "")>
+            <label class="btn btn-outline-secondary" for="pMonth">@T("Last 30 days")</label>
+            <input type="radio" class="btn-check" name="reportPeriod" id="pYear" value="Year">
+            <label class="btn btn-outline-secondary" for="pYear">@T("Last 12 months")</label>
+            <input type="radio" class="btn-check" name="reportPeriod" id="pAll" value="All" @(defaultPeriod == "All" ? "checked" : "")>
+            <label class="btn btn-outline-secondary" for="pAll">@T("All time")</label>
+        </div>
+    </div>
+}
+
+@* ---------- كروت التقارير حسب الدور ---------- *@
+<div class="row g-3 mb-4">
+@if (Model.Mode == "system")
+{
+    <div class="col-lg-6"><div class="card report-card h-100"><div class="card-body">
+        <div class="report-icon"><i class="bi bi-globe2"></i></div>
+        <h5>@T("System report")</h5>
+        <p class="text-muted">@T("A general report for the whole system: hospitals, users and all transactions.")</p>
+        <div class="report-includes">
+            @foreach (var s in new[] { "Overview", "Hospitals", "Users", "Transfers", "Requests", "Donations", "Caravans" }) { <span class="chip">@T(s)</span> }
+        </div>
+        <a class="btn btn-danger" data-report-link asp-action="SystemReport"><i class="bi bi-file-earmark-excel"></i> @T("Download Excel report")</a>
+    </div></div></div>
+    <div class="col-lg-6"><div class="card h-100"><div class="card-body table-responsive">
+        <div class="card-title-row"><h5>@T("Per-hospital reports")</h5></div>
+        <table class="table align-middle mb-0" data-no-search>
+            <thead><tr><th>@T("Hospital")</th><th>@T("Status")</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var h in Model.Hospitals)
+            {
+                <tr><td><b>@h.Name</b></td>
+                    <td><span class="badge bg-@(h.IsVerified ? "success" : "warning")">@(h.IsVerified ? T("Active") : T("Suspended"))</span></td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-danger" data-report-link asp-action="Download" asp-route-hospitalId="@h.Id"><i class="bi bi-download"></i> Excel</a></td></tr>
+            }
+            </tbody>
+        </table>
+    </div></div></div>
+}
+else if (Model.Mode == "users")
+{
+    <div class="col-lg-6"><div class="card report-card h-100"><div class="card-body">
+        <div class="report-icon"><i class="bi bi-people"></i></div>
+        <h5>@T("Users report")</h5>
+        <p class="text-muted">@T("Everyone in your hospital with their details, plus what changed in the chosen period: new accounts, activations and deactivations.")</p>
+        <div class="report-includes">
+            @foreach (var s in new[] { "Summary", "Users", "Changes" }) { <span class="chip">@T(s)</span> }
+        </div>
+        <a class="btn btn-danger" data-report-link asp-action="Users"><i class="bi bi-file-earmark-excel"></i> @T("Download Excel report")</a>
+    </div></div></div>
+}
+else if (Model.Mode == "hospital")
+{
+    <div class="col-lg-6"><div class="card report-card h-100"><div class="card-body">
+        <div class="report-icon"><i class="bi bi-hospital"></i></div>
+        <h5>@T("Hospital operations report")</h5>
+        <p class="text-muted">@T("Your users and their roles, caravans, blood units and groups, blood requests, transfers and donor invitations.")</p>
+        <div class="report-includes">
+            @foreach (var s in new[] { "Summary", "Users", "Caravans", "Stock", "Units", "Requests", "Transfers", "Donations" }) { <span class="chip">@T(s)</span> }
+        </div>
+        <a class="btn btn-danger" data-report-link asp-action="Download"><i class="bi bi-file-earmark-excel"></i> @T("Download Excel report")</a>
+    </div></div></div>
+    <div class="col-lg-6"><div class="card report-card h-100"><div class="card-body">
+        <div class="report-icon"><i class="bi bi-droplet-half"></i></div>
+        <h5>@T("Blood inventory report")</h5>
+        <p class="text-muted">@T("Every blood bag you have, split by type (whole blood, plasma, platelets) with its group, volume, dates, source and status, plus expiring units, history and received batches.")</p>
+        <div class="report-includes">
+            @foreach (var s in new[] { "Summary", "By blood group", "Stock detail", "Whole blood", "Plasma", "Platelets", "Expiring soon", "History", "Batches" }) { <span class="chip">@T(s)</span> }
+        </div>
+        <a class="btn btn-outline-danger" asp-action="Inventory"><i class="bi bi-file-earmark-excel"></i> @T("Download Excel report")</a>
+    </div></div></div>
+}
+else
+{
+    <div class="col-lg-6"><div class="card report-card h-100"><div class="card-body">
+        <div class="report-icon"><i class="bi bi-droplet-half"></i></div>
+        <h5>@T("Blood inventory report")</h5>
+        <p class="text-muted">@T("Every blood bag you have, split by type (whole blood, plasma, platelets) with its group, volume, dates, source and status, plus expiring units, history and received batches.")</p>
+        <div class="report-includes">
+            @foreach (var s in new[] { "Summary", "By blood group", "Stock detail", "Whole blood", "Plasma", "Platelets", "Expiring soon", "History", "Batches" }) { <span class="chip">@T(s)</span> }
+        </div>
+        <a class="btn btn-danger" asp-action="Inventory"><i class="bi bi-file-earmark-excel"></i> @T("Download Excel report")</a>
+    </div></div></div>
+}
+</div>
+
+@* ---------- أرقام سريعة ---------- *@
+@if (Model.UsersTotal > 0)
+{
+    <div class="row g-3 mb-3">
+        <div class="col-md-4"><div class="card stat tone-primary"><div class="stat-icon"><i class="bi bi-people-fill"></i></div><div><div class="label">@T("Users")</div><div class="value">@Model.UsersTotal</div></div></div></div>
+        <div class="col-md-4"><div class="card stat tone-success"><div class="stat-icon"><i class="bi bi-person-check-fill"></i></div><div><div class="label">@T("Active")</div><div class="value">@Model.UsersActive</div></div></div></div>
+        <div class="col-md-4"><div class="card stat tone-info"><div class="stat-icon"><i class="bi bi-person-plus-fill"></i></div><div><div class="label">@T("New in the last 30 days")</div><div class="value">@Model.UsersNewMonth</div></div></div></div>
+    </div>
+    <div class="card mb-4"><div class="card-body">
+        <div class="card-title-row"><h5>@T("Users by role")</h5></div>
+        @foreach (var kv in Model.UsersByRole)
+        {
+            <div class="mini-bar"><span class="name">@T(kv.Key)</span><span class="track info"><span style="width:@(kv.Value * 100 / maxRole)%"></span></span><span class="num">@kv.Value</span></div>
+        }
+    </div></div>
+}
+
+<div class="row g-3">
+@if (Model.ShowRequestStats)
+{
+    <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+        <h5>@T("Requests by status")</h5>
+        @if (!Model.RequestsByStatus.Any()) { <div class="text-muted">@T("No data yet.")</div> }
+        @foreach (var kv in Model.RequestsByStatus) { <div class="timeline-row"><span>@kv.Key</span><b>@kv.Value</b></div> }
+    </div></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+        <h5>@T("Transfers by status")</h5>
+        @if (!Model.TransfersByStatus.Any()) { <div class="text-muted">@T("No data yet.")</div> }
+        @foreach (var kv in Model.TransfersByStatus) { <div class="timeline-row"><span>@kv.Key</span><b>@kv.Value</b></div> }
+    </div></div></div>
+    <div class="col-lg-4">
+        <div class="row g-3 h-100">
+            <div class="col-12"><div class="card stat tone-success"><div class="stat-icon"><i class="bi bi-heart-pulse-fill"></i></div><div><div class="label">@T("Completed donations")</div><div class="value">@Model.CompletedDonations</div></div></div></div>
+            <div class="col-12"><div class="card stat tone-primary"><div class="stat-icon"><i class="bi bi-truck"></i></div><div><div class="label">@T("Donation caravans")</div><div class="value">@Model.Caravans</div></div></div></div>
+        </div>
+    </div>
+}
+@if (Model.ShowStockStats)
+{
+    <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+        <h5>@T("Stock by product")</h5>
+        @if (!Model.StockByComponent.Any()) { <div class="text-muted">@T("No stock recorded.")</div> }
+        @foreach (var kv in Model.StockByComponent) { <div class="timeline-row"><span>@kv.Key</span><b>@kv.Value</b></div> }
+    </div></div></div>
+    <div class="col-lg-8"><div class="card h-100"><div class="card-body">
+        <h5>@T("Stock by blood group (all products)")</h5>
+        @if (!Model.StockByGroup.Any()) { <div class="text-muted">@T("No stock recorded.")</div> }
+        @foreach (var kv in Model.StockByGroup.OrderBy(k => k.Key))
+        {
+            <div class="d-flex align-items-center mb-2"><span class="blood-pill me-3" style="width:60px">@kv.Key</span>
+                <div class="progress flex-grow-1" style="height:20px"><div class="progress-bar bg-danger" style="width:@(kv.Value * 100 / maxStock)%">@kv.Value</div></div></div>
+        }
+    </div></div></div>
+}
+</div>

@@ -1,0 +1,9 @@
+@* محدد الموقع: خريطة، اضغط عليها أو اسحب الدبوس، أو استخدم موقعك الحالي. بيملا input ids = Latitude / Longitude *@
+<div class="loc-picker">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="locBtn"><i class="bi bi-crosshair"></i> @T("Use my current location")</button>
+        <span class="small text-muted" id="locStatus">@T("Click the map or drag the pin to set the exact position.")</span>
+    </div>
+    <div id="pickerMap" class="picker-map"></div>
+</div>
+<script>document.addEventListener("DOMContentLoaded", function () { initLocationPicker(); });</script>

@@ -1,0 +1,4 @@
+@model List<ActivityLog>
+@{ ViewData["Title"] = "Activity log"; }
+<div class="page-head"><div><h3>@T("Activity log")</h3><p>@T("The latest 200 actions across the system.")</p></div></div>
+<partial name="_LogTable" model="Model" />

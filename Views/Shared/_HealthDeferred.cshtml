@@ -1,0 +1,18 @@
+@* بيظهر لما المتبرع يجاوب "نعم" على سؤال في الفحص الصحي: الأسباب + النصيحة *@
+@{ var deferred = HealthScreening.FromCsv(TempData["Deferred"] as string); }
+@if (deferred.Any())
+{
+    <div class="warn-banner warn" role="alert">
+        <i class="bi bi-shield-exclamation"></i>
+        <div class="flex-grow-1">
+            <b>@T("You can't donate right now")</b>
+            <div class="small mb-2">@T("Based on your answers it's safer to wait. This invitation was withdrawn, and the hospital was told you have a temporary medical reason (not that you ignored it). The medical staff make the final decision.")</div>
+            <ul class="mb-0 ps-3">
+            @foreach (var q in deferred)
+            {
+                <li class="mb-1"><b>@T(q.Text)</b><div class="small">@T(q.Advice)</div></li>
+            }
+            </ul>
+        </div>
+    </div>
+}

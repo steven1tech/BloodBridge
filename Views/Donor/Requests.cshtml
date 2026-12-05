@@ -1,0 +1,43 @@
+@model List<DonationRequest>
+@{ ViewData["Title"] = "My donation requests"; var donor = (Donor)ViewBag.Donor; }
+<div class="page-head"><div><h3>@T("My donation requests")</h3><p>@T("Invitations from hospitals that need your blood group.")</p></div></div>
+
+<partial name="_HealthDeferred" />
+
+@if (donor.InCooldown)
+{
+    <div class="warn-banner warn"><i class="bi bi-hourglass-split"></i><div><b>@T("You can donate again in {0} {1}", donor.DaysUntilEligible, (donor.DaysUntilEligible == 1 ? "day" : "days"))</b>
+        <div class="small">@T("Hospitals can't send you new requests until {0}. Old invitations can't be accepted until then.", donor.NextEligibleDate?.ToString("dd MMM yyyy"))</div></div></div>
+}
+
+@if (!Model.Any()) { <div class="card"><div class="card-body empty-state"><i class="bi bi-envelope-heart"></i>@T("No requests right now. We'll notify you when one comes in.")</div></div> }
+<div data-filter-list>
+@foreach (var d in Model)
+{
+    <div class="card mb-3" data-filter-item><div class="card-body row-card">
+        <div>
+            <h5 class="mb-1">@(d.BloodRequest!.Hospital!.Name) <span class="blood-pill ms-1">@T(d.BloodRequest.BloodGroup.Label())</span> <span class="small text-muted">@T(d.BloodRequest.Component.Label())</span></h5>
+            <div class="small text-muted"><i class="bi bi-geo-alt"></i> <span class="dist">@T("{0} km", d.DistanceKm)</span> @T("from you ·") <span class="badge bg-@d.BloodRequest.Urgency.Color()">@T(d.BloodRequest.Urgency)</span> · @d.BloodRequest.Hospital.Address · @d.BloodRequest.Hospital.Phone
+            @if (d.BloodRequest.RequiredBy != null) { <span> @T("· needed by") <b class="deadline @UnitUi.DeadlineClass(d.BloodRequest.RequiredBy)">@d.BloodRequest.RequiredBy.Value.ToString("dd MMM HH:mm")</b></span> }</div>
+        </div>
+        <div>
+        @if (d.Status == DonationStatus.Pending)
+        {
+            <div class="d-flex gap-2">
+                @* القبول بيفتح الفحص الصحي الأول *@
+                <button type="button" class="btn btn-success btn-sm" disabled="@donor.InCooldown"
+                        data-hc-open data-hc-action="@Url.Action("Respond", "Donor")" data-hc-id="@d.Id" data-hc-flag="accept">@T("Accept")</button>
+                <form asp-action="Respond" method="post">
+                    <input type="hidden" name="id" value="@d.Id" />
+                    <button name="accept" value="false" class="btn btn-outline-secondary btn-sm">@T("Decline")</button>
+                </form>
+            </div>
+        }
+        else if (d.Status == DonationStatus.Accepted) { <div class="text-end"><span class="badge bg-@d.Status.Color()">@T("Accepted")</span><div class="small text-muted mt-1">@T("Visit the hospital to donate. Staff will record it.")</div></div> }
+        else { <span class="badge bg-@d.Status.Color()">@T(d.Status)</span> }
+        </div>
+    </div></div>
+}
+</div>
+
+<partial name="_HealthCheckModal" />

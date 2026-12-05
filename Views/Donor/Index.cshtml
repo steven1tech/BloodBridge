@@ -1,0 +1,37 @@
+@model Donor
+@{ ViewData["Title"] = "My dashboard"; int caravanCount = (int)ViewBag.Caravans; }
+<div class="page-head"><div><h3>@T("Welcome, {0}", User.GetFullName())</h3><p>@T("Thank you for being part of the bridge.")</p></div></div>
+
+<div class="card counter-card mb-4">
+    <div class="ring @(Model.InCooldown ? "" : "ready")" style="--p:@Model.CooldownProgress">
+        <div>
+            @if (Model.InCooldown) { <b>@Model.DaysUntilEligible</b><span>@(Model.DaysUntilEligible == 1 ? T("day left") : T("days left"))</span> }
+            else { <b><i class="bi bi-check-lg"></i></b><span>@T("Ready")</span> }
+        </div>
+    </div>
+    <div class="flex-grow-1">
+        <div class="d-flex align-items-center gap-2 mb-1"><span class="blood-pill">@T(Model.BloodGroup.Label())</span><h4 class="mb-0">@(Model.InCooldown ? T("Recovering after your last donation") : Model.IsEligible ? T("You can donate right now") : T("You can't donate right now"))</h4></div>
+        <div class="text-muted">
+            @if (Model.InCooldown) { <span>@T("Your counter drops by one every day. You can donate again on") <b>@Model.NextEligibleDate?.ToString("dd MMM yyyy")</b>@T(". Until then hospitals can't send you requests or caravan invitations.")</span> }
+            else if (Model.IsEligible) { <span>@T("Hospitals and caravans near you may invite you when your blood group is needed.")</span> }
+            else { <span>@T("Eligibility needs age 18–65.")</span> }
+            @T("This is an automatic check, not a medical decision.")
+        </div>
+        <div class="mt-3 d-flex gap-2 flex-wrap">
+            <a asp-action="Requests" class="btn btn-danger"><i class="bi bi-envelope-heart"></i> @T("My requests")</a>
+            <a asp-action="Caravans" class="btn btn-outline-secondary"><i class="bi bi-truck"></i> @T("Donation caravans {0}", caravanCount > 0 ? "(" + caravanCount + ")" : "")</a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="card stat tone-warning"><div class="stat-icon"><i class="bi bi-envelope-heart"></i></div><div><div class="label">@T("Pending requests")</div><div class="value">@ViewBag.Pending</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card stat tone-success"><div class="stat-icon"><i class="bi bi-heart-pulse-fill"></i></div><div><div class="label">@T("Donations completed")</div><div class="value">@ViewBag.Completed</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card stat tone-info"><div class="stat-icon"><i class="bi bi-calendar-check"></i></div><div><div class="label">@T("Last donation")</div><div class="value fs-5">@(Model.LastDonationDate?.ToString("dd MMM yyyy") ?? "—")</div></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card stat @(Model.IsAvailable ? "tone-success" : "tone-danger")"><div class="stat-icon"><i class="bi bi-@(Model.IsAvailable ? "toggle-on" : "toggle-off")"></i></div><div><div class="label">@T("Availability")</div><div class="value fs-5">@(Model.IsAvailable ? T("Available") : T("Paused"))</div></div></div></div>
+</div>
+
+@if (Model.Latitude == null)
+{
+    <div class="alert alert-info d-flex align-items-center gap-2"><i class="bi bi-geo-alt-fill"></i><div>@T("Add your location in") <a asp-action="Profile">@T("your profile")</a> @T("so hospitals and caravans near you can find you.")</div></div>
+}

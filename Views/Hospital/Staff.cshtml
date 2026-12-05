@@ -1,0 +1,13 @@
+@model List<ApplicationUser>
+@{ ViewData["Title"] = "Staff"; var roles = (Dictionary<string, string>)ViewBag.Roles; }
+<div class="page-head"><div><h3>@T("Hospital staff")</h3><p>@T("Managers approve stock changes and transfers; staff do the daily work.")</p></div>
+    <a asp-action="CreateStaff" class="btn btn-danger"><i class="bi bi-person-plus"></i> @T("Add staff")</a></div>
+<div class="card"><div class="card-body table-responsive">
+<table class="table table-hover align-middle"><thead><tr><th>@T("Name")</th><th>@T("Email")</th><th>@T("Role")</th><th>@T("Status")</th><th></th></tr></thead><tbody>
+@foreach (var u in Model)
+{
+    <tr><td><b>@u.FullName</b></td><td>@u.Email</td><td>@roles[u.Id]</td>
+        <td><span class="badge bg-@(u.IsActive ? "success" : "secondary")">@(u.IsActive ? T("Active") : T("Disabled"))</span></td>
+        <td class="text-end"><form asp-action="ToggleStaff" asp-route-id="@u.Id" method="post" data-confirm="@(u.IsActive ? T("Disable {0}? They will be signed out and will not be able to log in.", u.FullName) : T("Enable {0}?", u.FullName))" data-confirm-title="@(u.IsActive ? T("Disable account") : T("Enable account"))" data-confirm-button="@(u.IsActive ? T("Disable") : T("Enable"))"><button class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success")">@(u.IsActive ? T("Disable") : T("Enable"))</button></form></td></tr>
+}
+</tbody></table></div></div>

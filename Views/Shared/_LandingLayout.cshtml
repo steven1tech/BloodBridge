@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="@(IsAr ? "ar" : "en")" dir="@(IsAr ? "rtl" : "ltr")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@T("Blood Bridge") · @T("Give blood. Save lives.")</title>
+    <meta name="description" content="@T("Blood Bridge connects hospitals that urgently need blood with healthy donors nearby.")" />
+    <partial name="_HeadCommon" />
+    <link href="~/css/landing.css" rel="stylesheet" asp-append-version="true" />
+</head>
+<body class="lp" id="top">
+<header class="lp-nav" id="lpNav">
+    <div class="container lp-nav-inner">
+        <a class="brand lp-brand" href="#top" aria-label="Blood Bridge"><partial name="_Brand" /></a>
+        <nav class="lp-links" id="lpLinks" aria-label="@T("Sections")">
+            <a href="#why">@T("Why donate")</a>
+            <a href="#types">@T("Blood types")</a>
+            <a href="#how">@T("How it works")</a>
+            <a href="#who">@T("Who can donate")</a>
+            <a href="#hospitals">@T("For hospitals")</a>
+            <a href="#faq">@T("FAQ")</a>
+            <a href="#contact">@T("Contact")</a>
+        </nav>
+        <div class="lp-actions">
+            <a class="icon-btn lang-toggle" href="/Language/Set?lang=@(IsAr ? "en" : "ar")&returnUrl=/" title="@(IsAr ? "English" : "العربية")" aria-label="@(IsAr ? "English" : "العربية")">@(IsAr ? "EN" : "ع")</a>
+            <button class="icon-btn theme-toggle" data-theme-toggle title="@T("Light / dark mode")" aria-label="@T("Toggle dark mode")"><i class="bi bi-moon-stars icon-light"></i><i class="bi bi-sun icon-dark"></i></button>
+            <a class="btn btn-outline-secondary lp-signin" asp-controller="Account" asp-action="Login">@T("Sign in")</a>
+            <a class="btn btn-danger lp-signup" asp-controller="Account" asp-action="RegisterDonor">@T("Sign up")</a>
+            <button class="icon-btn lp-burger" id="lpBurger" aria-label="@T("Open menu")" aria-expanded="false"><i class="bi bi-list fs-5"></i></button>
+        </div>
+    </div>
+</header>
+
+<div class="container lp-alerts"><partial name="_Alerts" /></div>
+
+@RenderBody()
+
+<footer class="lp-footer">
+    <div class="container lp-footer-inner">
+        <a class="brand lp-brand" href="#top"><partial name="_Brand" /></a>
+        <div class="lp-footer-links">
+            <a asp-controller="Account" asp-action="Login">@T("Sign in")</a>
+            <a asp-controller="Account" asp-action="RegisterDonor">@T("Become a donor")</a>
+            <a href="#contact">@T("Contact us")</a>
+        </div>
+        <div class="small text-muted">© @DateTime.Now.Year Blood Bridge</div>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/landing.js" asp-append-version="true"></script>
+<partial name="_BackToTop" />
+</body>
+</html>

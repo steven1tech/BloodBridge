@@ -1,0 +1,20 @@
+@model StaffVM
+@{ ViewData["Title"] = "Add staff"; }
+<div class="page-head"><div><h3>@T("Add staff member")</h3><p>@T("They'll sign in with the email and password you set here.")</p></div></div>
+<div class="card form-page narrow"><div class="card-body">
+<form asp-action="CreateStaff" method="post">
+    <partial name="_ValidationSummary" />
+    <div class="row g-3">
+        <div class="col-md-6"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" /></div>
+        <div class="col-12"><label class="form-label">@T("Gender")</label><partial name="_GenderPicker" model='new GenderPickerModel("Gender", Model.Gender)' /></div>
+        <div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="Password" class="form-label"></label><input asp-for="Password" class="form-control" /></div>
+        <div class="col-12"><label asp-for="Role" class="form-label"></label>
+            <select asp-for="Role" class="form-select">
+                <option value="@Roles.Staff">@T("Blood Bank Staff")</option>
+                <option value="@Roles.Manager">@T("Blood Bank Manager")</option>
+            </select></div>
+    </div>
+    <div class="mt-4"><button class="btn btn-danger">@T("Create account")</button> <a asp-action="Staff" class="btn btn-link">@T("Cancel")</a></div>
+</form></div></div>

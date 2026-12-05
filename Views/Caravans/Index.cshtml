@@ -1,0 +1,23 @@
+@model List<DonationCampaign>
+@{ ViewData["Title"] = "Donation caravans"; var isManager = User.IsInRole(Roles.Manager); }
+<div class="page-head"><div><h3>@T("Donation caravans")</h3><p>@T("Events where donors come to give blood. Creating one notifies every eligible donor in the area.")</p></div>
+@if (isManager) { <a asp-action="Create" class="btn btn-danger"><i class="bi bi-plus-lg"></i> @T("New caravan")</a> }</div>
+
+<div class="card"><div class="card-body table-responsive">
+@if (!Model.Any()) { <div class="empty-state"><i class="bi bi-truck"></i>@T("No caravans yet. {0}", (isManager ? "Create one to reach donors near you." : ""))</div> }
+else
+{
+<table class="table table-hover align-middle"><thead><tr><th>@T("Caravan")</th><th>@T("When")</th><th>@T("Venue")</th><th>@T("Reach")</th><th>@T("Responses")</th><th>@T("Status")</th><th></th></tr></thead><tbody>
+@foreach (var c in Model)
+{
+    <tr><td><b>@c.Title</b>@if (c.TargetBloodGroup != null) { <span class="blood-pill ms-2">@T(c.TargetBloodGroup.Value.Label())</span> }</td>
+        <td class="text-nowrap">@c.StartsAt.ToString("dd MMM yyyy HH:mm")</td>
+        <td>@c.LocationName</td>
+        <td>@T("{0} donors", c.NotifiedCount) <span class="small text-muted">@T("within {0} km", c.RadiusKm)</span></td>
+        <td class="small"><span class="me-2">@T("Going") <b>@c.Participants.Count(p => p.Response == CampaignResponse.Going)</b></span><span>@T("Attended") <b>@c.Participants.Count(p => p.Response == CampaignResponse.Attended)</b></span></td>
+        <td><span class="badge bg-@c.Status.Color()">@T(c.Status)</span></td>
+        <td class="text-end"><a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">@T("View")</a></td></tr>
+}
+</tbody></table>
+}
+</div></div>

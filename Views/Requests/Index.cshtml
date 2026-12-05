@@ -1,0 +1,69 @@
+@model List<BloodRequest>
+@{
+    ViewData["Title"] = "Blood requests";
+    var isManager = User.IsInRole(Roles.Manager);
+    var awaiting = Model.Where(r => r.Status == RequestStatus.PendingApproval).ToList();
+    var rest = Model.Where(r => r.Status != RequestStatus.PendingApproval).ToList();
+}
+<div class="page-head"><div><h3>@T("Blood requests")</h3><p>@(isManager ? T("Approve your staff's requests, then find the nearest supply.") : T("Staff requests need a manager's approval before they go out."))</p></div>
+@if (User.IsInRole(Roles.Manager) || User.IsInRole(Roles.Staff)) { <a asp-action="Create" class="btn btn-danger"><i class="bi bi-plus-lg"></i> @T("New request")</a> }</div>
+
+@if (awaiting.Any())
+{
+    <div class="card mb-4"><div class="card-body table-responsive">
+        <h5><i class="bi bi-hourglass-split text-warning"></i> @T("Awaiting approval ({0})", awaiting.Count)</h5>
+        <table class="table align-middle"><thead><tr><th>@T("Item")</th><th>@T("Qty")</th><th>@T("Urgency")</th><th>@T("Required by")</th><th>@T("Requested by")</th><th></th></tr></thead><tbody>
+        @foreach (var r in awaiting)
+        {
+            <tr><td><span class="blood-pill">@T(r.BloodGroup.Label())</span> <span class="small text-muted">@T(r.Component.Label())</span></td>
+                <td>@r.Quantity</td><td><span class="badge bg-@r.Urgency.Color()">@T(r.Urgency)</span></td>
+                <td>@if (r.RequiredBy != null) { <span class="deadline @UnitUi.DeadlineClass(r.RequiredBy)">@r.RequiredBy.Value.ToString("dd MMM HH:mm")</span> } else { <span class="text-muted">—</span> }</td>
+                <td>@r.RequestedBy</td>
+                <td class="text-end">
+                    <div class="d-inline-flex gap-2">
+                    @if (isManager)
+                    {
+                        <form asp-action="Approve" asp-route-id="@r.Id" method="post"><button class="btn btn-sm btn-success">@T("Approve")</button></form>
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#reject-@r.Id">@T("Reject")</button>
+                    }
+                    <a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary">@T("View")</a>
+                    </div>
+                </td></tr>
+        }
+        </tbody></table>
+    </div></div>
+
+    @if (isManager)
+    {
+        @foreach (var r in awaiting)
+        {
+            <div class="modal fade" id="reject-@r.Id" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+                <form asp-action="Reject" asp-route-id="@r.Id" method="post">
+                    <div class="modal-header"><h5 class="modal-title">@T("Reject request #{0}", r.Id)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body"><label class="form-label" for="reason-@r.Id">@T("Reason (shown to {0})", r.RequestedBy)</label><textarea id="reason-@r.Id" name="reason" class="form-control" rows="3" placeholder="@T("Why is this request rejected?")"></textarea></div>
+                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@T("Cancel")</button><button class="btn btn-danger">@T("Reject request")</button></div>
+                </form></div></div></div>
+        }
+    }
+}
+
+<div class="card"><div class="card-body table-responsive">
+@if (!rest.Any()) { <div class="empty-state"><i class="bi bi-clipboard2-pulse"></i>@T("No blood requests yet.")</div> }
+else
+{
+<table class="table table-hover align-middle"><thead><tr><th>#</th><th>@T("Item")</th><th>@T("Fulfilled")</th><th>@T("Urgency")</th><th>@T("Required by")</th><th>@T("Status")</th><th>@T("Created")</th><th></th></tr></thead><tbody>
+@foreach (var r in rest)
+{
+    <tr><td class="text-muted">@r.Id</td><td><span class="blood-pill">@T(r.BloodGroup.Label())</span> <span class="small text-muted">@T(r.Component.Label())</span></td>
+        <td style="min-width:130px"><div class="small mb-1">@r.FulfilledQuantity / @r.Quantity</div>
+            <div class="progress" style="height:6px"><div class="progress-bar bg-danger" style="width:@(Math.Min(100, r.FulfilledQuantity * 100 / Math.Max(1, r.Quantity)))%"></div></div></td>
+        <td><span class="badge bg-@r.Urgency.Color()">@T(r.Urgency)</span></td>
+        <td>@if (r.RequiredBy != null) { <div class="deadline @(r.IsOpen ? UnitUi.DeadlineClass(r.RequiredBy) : "")">@r.RequiredBy.Value.ToString("dd MMM HH:mm")</div>
+                @if (r.IsOpen) { <div class="small text-muted">@T(UnitUi.DeadlineText(r.RequiredBy))</div> } } else { <span class="text-muted">—</span> }</td>
+        <td><span class="badge bg-@r.Status.Color()">@T(r.Status.Label())</span></td>
+        <td class="text-nowrap"><time data-utc="@r.CreatedAt.Iso()">@r.CreatedAt.ToString("yyyy-MM-dd")</time></td>
+        <td class="text-end"><a asp-action="Details" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">@(r.IsOpen ? T("Find supply") : T("View"))</a></td></tr>
+}
+</tbody></table>
+}
+</div></div>

@@ -1,0 +1,131 @@
+@model InventoryIndexVM
+@{
+    ViewData["Title"] = "Blood inventory";
+    var comps = Enum.GetValues<BloodComponent>();
+    var groups = Enum.GetValues<BloodGroup>();
+    var isManager = User.IsInRole(Roles.Manager);
+}
+<div class="page-head"><div><h3>@T("Blood inventory")</h3><p>@T("Every bag is tracked as its own unit with an expiry date. Expand a blood type to see its units.")</p></div>
+    <a asp-action="Add" class="btn btn-danger"><i class="bi bi-plus-lg"></i> @T("Add units")</a></div>
+
+@if (Model.Expired > 0)
+{
+    <div class="warn-banner bad"><i class="bi bi-x-octagon-fill"></i><div><b>@T("{0} unit(s) have expired", Model.Expired)</b>
+        <div class="small">@T("They no longer count as available stock. Discard them from the lists below.")</div></div></div>
+}
+@if (Model.ExpiringSoon > 0)
+{
+    <div class="warn-banner warn"><i class="bi bi-hourglass-split"></i><div><b>@T("{0} unit(s) will expire soon", Model.ExpiringSoon)</b>
+        <div class="small">@T("Highlighted in amber below. Use them first or transfer them to a hospital that needs them.")</div></div></div>
+}
+
+@if (Model.Pending.Any())
+{
+    <div class="card mb-4"><div class="card-body table-responsive">
+        <h5>@T("Batches waiting for approval")</h5>
+        <table class="table align-middle"><thead><tr><th>@T("Blood type")</th><th>@T("Units")</th><th>@T("Expiry")</th><th>@T("Notes")</th><th>@T("Requested by")</th><th></th></tr></thead><tbody>
+        @foreach (var u in Model.Pending)
+        {
+            <tr><td><span class="blood-pill">@T(u.BloodGroup.Label())</span> <span class="small text-muted">@T(u.Component.Label())</span></td>
+                <td><b>@u.Quantity</b> @T("× {0} ml", u.VolumeMl)</td><td>@u.ExpiryDate.ToString("dd MMM yyyy")</td><td>@T(u.Notes ?? "")</td><td>@u.RequestedBy</td>
+                <td class="text-end">
+                @if (isManager)
+                {
+                    <form asp-action="Approve" asp-route-id="@u.Id" method="post" class="d-inline"><button class="btn btn-sm btn-success">@T("Approve")</button></form>
+                    <form asp-action="Reject" asp-route-id="@u.Id" method="post" class="d-inline" data-confirm="@T("Reject this batch? The units will not be added.")" data-confirm-title="@T("Reject batch")" data-confirm-button="@T("Reject")"><button class="btn btn-sm btn-outline-danger">@T("Reject")</button></form>
+                }
+                else { <span class="badge bg-warning">@T("Waiting for a manager")</span> }
+                </td></tr>
+        }
+        </tbody></table>
+    </div></div>
+}
+
+<ul class="nav nav-pills mb-3" role="tablist">
+@foreach (var comp in comps)
+{
+    var total = Model.Stock.Where(c => c.Component == comp).Sum(c => c.Quantity);
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(comp == comps[0] ? "active" : "")" data-bs-toggle="pill" data-bs-target="#inv-@comp" type="button" role="tab">
+            <i class="bi @comp.Icon()"></i> @T(comp.Label()) <span class="count">@total</span></button>
+    </li>
+}
+</ul>
+
+<div class="tab-content mb-4">
+@foreach (var comp in comps)
+{
+    <div class="tab-pane fade @(comp == comps[0] ? "show active" : "")" id="inv-@comp" role="tabpanel">
+        <div class="bags mb-4">
+            @foreach (var cell in Model.Stock.Where(c => c.Component == comp)) { <partial name="_BloodBag" model="cell" /> }
+        </div>
+
+        <h5 class="mb-3">@T("{0} units by blood type", comp.Label())</h5>
+        <div class="accordion" id="acc-@comp">
+        @foreach (var g in groups)
+        {
+            var list = Model.Units.Where(u => u.Component == comp && u.BloodGroup == g).ToList();
+            var soon = list.Count(u => u.IsExpiringSoon);
+            var gone = list.Count(u => u.IsExpired);
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c-@comp-@g">
+                        <span class="blood-pill">@T(g.Label())</span>
+                        <span>@list.Count @(list.Count == 1 ? T("unit") : T("units"))</span>
+                        @if (soon > 0) { <span class="badge bg-warning">@T("{0} expiring soon", soon)</span> }
+                        @if (gone > 0) { <span class="badge bg-danger">@T("{0} expired", gone)</span> }
+                    </button>
+                </h2>
+                <div id="c-@comp-@g" class="accordion-collapse collapse" data-bs-parent="#acc-@comp">
+                    <div class="accordion-body table-responsive">
+                    @if (!list.Any()) { <div class="text-muted">@T("No units of this type in stock.")</div> }
+                    else
+                    {
+                        <table class="table align-middle"><thead><tr><th>@T("Unit")</th><th>@T("Volume")</th><th>@T("Collected")</th><th>@T("Expiry")</th><th>@T("Source")</th><th></th></tr></thead><tbody>
+                        @foreach (var u in list)
+                        {
+                            <tr class="@u.RowClass()">
+                                <td><a asp-action="UnitDetails" asp-route-id="@u.Id"><b>@u.UnitNumber</b></a></td>
+                                <td>@T("{0} ml", u.VolumeMl)</td>
+                                <td>@u.CollectedAt.ToString("dd MMM yyyy")</td>
+                                <td><div>@u.ExpiryDate.ToString("dd MMM yyyy")</div>
+                                    <div class="exp @u.ExpClass() small">@if (u.IsExpired) { <i class="bi bi-x-octagon-fill"></i> } else if (u.IsExpiringSoon) { <i class="bi bi-hourglass-split"></i> } @T(u.ExpText())</div></td>
+                                <td class="small text-muted">@(u.DonorId != null ? T("Donor") : u.Notes?.Contains(T("Transferred")) == true ? T("Transfer") : T("Manual / batch"))</td>
+                                <td class="text-end"><div class="d-inline-flex gap-1">
+                                    <a asp-action="UnitDetails" asp-route-id="@u.Id" class="btn btn-sm btn-outline-secondary">@T("Details")</a>
+                                    @if (!u.IsExpired)
+                                    {
+                                        <form asp-action="MarkUsed" asp-route-id="@u.Id" method="post" data-confirm="@T("Mark unit {0} as used for a patient?", u.UnitNumber)" data-confirm-title="@T("Use this unit")" data-confirm-button="@T("Mark as used")"><button class="btn btn-sm btn-outline-primary">@T("Use")</button></form>
+                                    }
+                                    <form asp-action="Discard" asp-route-id="@u.Id" method="post" data-confirm="@T("Discard unit {0}? It will be removed from stock.", u.UnitNumber)" data-confirm-title="@T("Discard unit")" data-confirm-button="@T("Discard")"><button class="btn btn-sm btn-outline-danger">@T("Discard")</button></form>
+                                </div></td>
+                            </tr>
+                        }
+                        </tbody></table>
+                    }
+                    </div>
+                </div>
+            </div>
+        }
+        </div>
+    </div>
+}
+</div>
+
+<div class="card"><div class="card-body table-responsive">
+    <h5>@T("Recently used, expired or discarded")</h5>
+    @if (!Model.Recent.Any()) { <div class="text-muted">@T("Nothing yet.")</div> }
+    else
+    {
+        <table class="table align-middle"><thead><tr><th>@T("Unit")</th><th>@T("Type")</th><th>@T("Expiry")</th><th>@T("Status")</th><th>@T("Notes")</th></tr></thead><tbody>
+        @foreach (var u in Model.Recent)
+        {
+            <tr><td><a asp-action="UnitDetails" asp-route-id="@u.Id">@u.UnitNumber</a></td>
+                <td><span class="blood-pill">@T(u.BloodGroup.Label())</span> <span class="small text-muted">@T(u.Component.Label())</span></td>
+                <td>@u.ExpiryDate.ToString("dd MMM yyyy")</td>
+                <td><span class="badge bg-@u.Status.Color()">@T(u.Status)</span></td>
+                <td class="small text-muted">@T(u.Notes ?? "")</td></tr>
+        }
+        </tbody></table>
+    }
+</div></div>

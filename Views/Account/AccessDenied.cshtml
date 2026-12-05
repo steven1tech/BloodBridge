@@ -1,0 +1,7 @@
+@{ ViewData["Title"] = "Access denied"; Layout = "_AuthLayout"; }
+<div class="text-center">
+    <div class="display-3 fw-bold" style="color:var(--bb-accent)">403</div>
+    <h2>@T("Access denied")</h2>
+    <p class="text-muted">@T("Your role doesn't have permission to open this page.")</p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-danger">@T("Back to dashboard")</a>
+</div>

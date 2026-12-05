@@ -1,0 +1,28 @@
+@model List<DonationRequest>
+@{ ViewData["Title"] = "Donor invitations"; }
+<div class="page-head"><div><h3>@T("Donor invitations")</h3><p>@T("When an accepted donor arrives and donates, record it to add the unit to your stock.")</p></div></div>
+<div class="card"><div class="card-body table-responsive">
+@if (!Model.Any()) { <div class="empty-state"><i class="bi bi-heart-pulse"></i>@T("No donor invitations yet.")</div> }
+else
+{
+<table class="table table-hover align-middle"><thead><tr><th>@T("Donor")</th><th>@T("Group")</th><th>@T("Request")</th><th>@T("Distance")</th><th>@T("Status")</th><th></th></tr></thead><tbody>
+@foreach (var d in Model)
+{
+    <tr><td><b>@(d.Donor!.User!.FullName)</b><div class="small text-muted">@d.Donor.User.PhoneNumber</div></td>
+        <td><span class="blood-pill">@T(d.Donor.BloodGroup.Label())</span> <span class="small text-muted">@(d.BloodRequest!.Component.Label())</span></td>
+        <td><a asp-controller="Requests" asp-action="Details" asp-route-id="@d.BloodRequestId">#@d.BloodRequestId</a></td>
+        <td class="dist">@T("{0} km", d.DistanceKm)</td>
+        <td><span class="badge bg-@d.Status.Color()">@T(d.Status)</span>@if (d.HealthCheckAt != null) { <div class="small mt-1"><span class="chip"><i class="bi bi-shield-check"></i> @T("Health check passed")</span></div> }
+            @if (d.Status == DonationStatus.Deferred)
+            {
+                <div class="small mt-1 deferral-note"><i class="bi bi-heart-pulse"></i> @T("Temporary medical reason, not a refusal:")
+                    <div class="d-flex flex-wrap gap-1 mt-1">@foreach (var q in HealthScreening.FromCsv(d.DeferralReasons)) { <span class="chip">@T(q.Short)</span> }</div></div>
+            }</td>
+        <td class="text-end"><div class="d-inline-flex gap-2">
+            @if (d.Status == DonationStatus.Accepted) { <form asp-action="Complete" asp-route-id="@d.Id" method="post"><button class="btn btn-sm btn-success">@T("Record donation")</button></form> }
+            @if (d.Status == DonationStatus.Pending || d.Status == DonationStatus.Accepted) { <form asp-action="Decline" asp-route-id="@d.Id" method="post" data-confirm="@T("Cancel this donor's invitation? They will be notified.")" data-confirm-title="@T("Cancel invitation")" data-confirm-button="@T("Cancel invitation")"><button class="btn btn-sm btn-outline-danger">@T("Cancel")</button></form> }
+        </div></td></tr>
+}
+</tbody></table>
+}
+</div></div>

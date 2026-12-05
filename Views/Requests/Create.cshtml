@@ -1,0 +1,19 @@
+@model BloodRequestVM
+@{ ViewData["Title"] = "New blood request"; var isManager = User.IsInRole(Roles.Manager); }
+<div class="page-head"><div><h3>@T("New blood request")</h3>
+<p>@(isManager ? T("As a manager your request is approved immediately.") : T("A blood bank manager must approve this request before it goes out."))</p></div></div>
+<div class="card form-page narrow"><div class="card-body">
+<form asp-action="Create" method="post">
+    <partial name="_ValidationSummary" />
+    <div class="row g-3">
+        <div class="col-md-6"><label asp-for="Component" class="form-label">@T("Product")</label><select asp-for="Component" asp-items="SelectLists.Components()" class="form-select"></select></div>
+        <div class="col-md-6"><label asp-for="BloodGroup" class="form-label"></label><select asp-for="BloodGroup" asp-items="SelectLists.BloodGroups()" class="form-select"></select></div>
+        <div class="col-md-6"><label asp-for="Quantity" class="form-label">@T("Units needed")</label><input asp-for="Quantity" class="form-control" type="number" min="1" /></div>
+        <div class="col-md-6"><label asp-for="Urgency" class="form-label"></label><select asp-for="Urgency" asp-items="SelectLists.Urgencies()" class="form-select"></select></div>
+        <div class="col-12"><label asp-for="RequiredBy" class="form-label"></label>
+            <input asp-for="RequiredBy" class="form-control" type="datetime-local" />
+            <div class="form-text">@T("After this time the request closes automatically and donors stop seeing it. Leave empty for no deadline.")</div></div>
+        <div class="col-12"><label asp-for="Reason" class="form-label"></label><input asp-for="Reason" class="form-control" placeholder="@T("Surgery, accident, thalassemia…")" /></div>
+    </div>
+    <div class="mt-4"><button class="btn btn-danger">@(isManager ? T("Create request") : T("Submit for approval"))</button> <a asp-action="Index" class="btn btn-link">@T("Cancel")</a></div>
+</form></div></div>

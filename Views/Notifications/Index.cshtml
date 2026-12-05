@@ -1,0 +1,16 @@
+@model List<Notification>
+@{ ViewData["Title"] = "Notifications"; }
+<div class="page-head"><div><h3>@T("Notifications")</h3><p>@T("Updates on your requests, transfers and invitations.")</p></div>
+    <form asp-action="ReadAll" method="post"><button class="btn btn-outline-secondary"><i class="bi bi-check2-all"></i> @T("Mark all as read")</button></form></div>
+<div class="card overflow-hidden">
+@if (!Model.Any()) { <div class="card-body empty-state"><i class="bi bi-bell"></i>@T("You're all caught up.")</div> }
+@foreach (var n in Model)
+{
+    <form asp-action="Open" asp-route-id="@n.Id" method="post" class="m-0">
+        <button class="notif @(n.IsRead ? "read" : "")">
+            <span class="dot"></span>
+            <span class="flex-grow-1"><span class="@(n.IsRead ? "" : "fw-bold")">@T(n.Message)</span><br /><time class="small text-muted" data-utc="@n.CreatedAt.Iso()">@T("{0} UTC", n.CreatedAt.ToString("yyyy-MM-dd HH:mm"))</time></span>
+        </button>
+    </form>
+}
+</div>

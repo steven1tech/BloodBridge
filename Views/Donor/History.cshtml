@@ -1,0 +1,29 @@
+@model List<DonationRequest>
+@{ ViewData["Title"] = "Donation history"; var attended = (List<CampaignParticipation>)ViewBag.Attended; }
+<div class="page-head"><div><h3>@T("Donation history")</h3><p>@T("Every donation you completed. Thank you.")</p></div></div>
+<div class="card mb-4"><div class="card-body table-responsive">
+<h5>@T("Hospital donations")</h5>
+@if (!Model.Any()) { <div class="empty-state"><i class="bi bi-journal-check"></i>@T("No completed donations yet.")</div> }
+else
+{
+    <table class="table align-middle"><thead><tr><th>@T("Date")</th><th>@T("Hospital")</th><th>@T("Product")</th></tr></thead><tbody>
+    @foreach (var d in Model)
+    {
+        <tr><td>@d.CompletedAt?.ToString("dd MMM yyyy")</td><td>@(d.BloodRequest!.Hospital!.Name)</td><td><span class="blood-pill">@T(d.BloodRequest.BloodGroup.Label())</span> <span class="small text-muted">@T(d.BloodRequest.Component.Label())</span></td></tr>
+    }
+    </tbody></table>
+}
+</div></div>
+<div class="card"><div class="card-body table-responsive">
+<h5>@T("Caravans you attended")</h5>
+@if (!attended.Any()) { <div class="empty-state"><i class="bi bi-truck"></i>@T("You haven't attended a caravan yet.")</div> }
+else
+{
+    <table class="table align-middle"><thead><tr><th>@T("Date")</th><th>@T("Caravan")</th><th>@T("Hospital")</th></tr></thead><tbody>
+    @foreach (var p in attended)
+    {
+        <tr><td>@p.RespondedAt?.ToString("dd MMM yyyy")</td><td>@(p.Campaign!.Title)</td><td>@(p.Campaign.Hospital!.Name)</td></tr>
+    }
+    </tbody></table>
+}
+</div></div>

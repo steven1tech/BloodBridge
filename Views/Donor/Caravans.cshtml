@@ -1,0 +1,60 @@
+@model List<CaravanMatch>
+@{ ViewData["Title"] = "Donation caravans"; var donor = (Donor)ViewBag.Donor; }
+<div class="page-head"><div><h3>@T("Donation caravans")</h3><p>@T("Upcoming donation events organized by hospitals in your area.")</p></div></div>
+
+<partial name="_HealthDeferred" />
+
+@if (donor.InCooldown)
+{
+    <div class="warn-banner warn"><i class="bi bi-hourglass-split"></i><div><b>@T("You can donate again on {0}", donor.NextEligibleDate?.ToString("dd MMM yyyy"))</b>
+        <div class="small">@T("You can join caravans that start on or after that date.")</div></div></div>
+}
+
+@if (!Model.Any())
+{
+    <div class="card"><div class="card-body empty-state"><i class="bi bi-truck"></i>@T("No upcoming caravans near you. We'll notify you when a hospital plans one.")</div></div>
+}
+<div data-filter-list>
+@foreach (var m in Model)
+{
+    var c = m.Campaign;
+    <div class="card mb-3" data-filter-item><div class="card-body">
+        <div class="caravan">
+            <div class="date-block"><b>@c.StartsAt.ToString("dd")</b><span>@c.StartsAt.ToString("MMM").ToUpper()</span></div>
+            <div class="flex-grow-1">
+                <h5 class="mb-1">@c.Title @if (m.Response != null) { <span class="badge bg-@m.Response.Value.Color() ms-1">@T(m.Response.Value)</span> }</h5>
+                <div class="small text-muted mb-1">
+                    <i class="bi bi-clock"></i> @c.StartsAt.ToString("ddd dd MMM, HH:mm")@(c.EndsAt != null ? " – " + c.EndsAt.Value.ToString("HH:mm") : "") ·
+                    <i class="bi bi-geo-alt"></i> @c.LocationName <span class="dist">@T("({0} km from you)", m.DistanceKm)</span> ·
+                    <i class="bi bi-hospital"></i> @(c.Hospital!.Name)
+                    @if (c.TargetBloodGroup != null) { <span> · <span class="blood-pill">@T(c.TargetBloodGroup.Value.Label())</span> @T("only")</span> }
+                </div>
+                @if (!string.IsNullOrEmpty(c.Address)) { <div class="small text-muted">@c.Address</div> }
+                @if (!string.IsNullOrEmpty(c.Description)) { <div class="mt-2">@c.Description</div> }
+                <div class="mt-3 d-flex gap-2 flex-wrap">
+                    <a class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=@c.Latitude&mlon=@c.Longitude#map=16/@c.Latitude/@c.Longitude"><i class="bi bi-map"></i> @T("View on map")</a>
+                    @if (m.Response == CampaignResponse.Attended)
+                    {
+                        <span class="badge bg-primary align-self-center">@T("You attended. Thank you!")</span>
+                    }
+                    else if (!m.CanJoin)
+                    {
+                        <span class="chip"><i class="bi bi-hourglass-split"></i> @(donor.IsAvailable ? T("Not eligible on this date") : T("You are marked unavailable"))</span>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-sm btn-danger" disabled="@(m.Response == CampaignResponse.Going)"
+                                data-hc-open data-hc-action="@Url.Action("CaravanRespond", "Donor")" data-hc-id="@c.Id" data-hc-flag="going"><i class="bi bi-check2-circle"></i> @(m.Response == CampaignResponse.Going ? T("You're going") : T("I'll be there"))</button>
+                        @if (m.Response != CampaignResponse.Declined)
+                        {
+                            <form asp-action="CaravanRespond" method="post"><input type="hidden" name="id" value="@c.Id" /><button name="going" value="false" class="btn btn-sm btn-outline-secondary">@T("Can't make it")</button></form>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div></div>
+}
+</div>
+
+<partial name="_HealthCheckModal" />

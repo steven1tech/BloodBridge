@@ -1,0 +1,36 @@
+@model UsersVM
+@{
+    ViewData["Title"] = "Users";
+    var group = UserGroups.All.First(g => g.Key == Model.Filter);
+}
+<div class="page-head">
+    <div>
+        <h3><i class="bi @group.Icon me-2 text-danger"></i>@T(group.Label) <span class="badge bg-secondary align-middle ms-1">@Model.Counts[Model.Filter]</span></h3>
+        <p>@T("Pick another group from Users in the side menu, or search inside this list.")</p>
+    </div>
+</div>
+
+<div class="card"><div class="card-body table-responsive">
+@if (!Model.Users.Any()) { <div class="empty-state"><i class="bi bi-people"></i>@T("No users in this group.")</div> }
+else
+{
+<table class="table table-hover align-middle"><thead><tr><th>@T("Name")</th><th>@T("Email")</th><th>@T("Role")</th><th>@T("Hospital")</th><th>@T("Status")</th><th></th></tr></thead><tbody>
+@foreach (var row in Model.Users)
+{
+    var u = row.User;
+    <tr>
+        <td><b>@u.FullName</b></td><td>@u.Email</td><td><span class="chip">@row.RolesText</span></td>
+        <td class="text-muted">@u.Hospital?.Name</td>
+        <td><span class="badge bg-@(u.IsActive ? "success" : "secondary")">@(u.IsActive ? T("Active") : T("Disabled"))</span></td>
+        <td class="text-end">
+            <form asp-action="ToggleUser" asp-route-id="@u.Id" asp-route-filter="@Model.Filter" method="post"
+                  data-confirm="@(u.IsActive ? T("Disable {0}? They will be signed out immediately and won't be able to log in until you enable the account again.", u.FullName) : T("Enable {0}? They will be able to log in again.", u.FullName))"
+                  data-confirm-title="@(u.IsActive ? T("Disable account") : T("Enable account"))" data-confirm-button="@(u.IsActive ? T("Disable") : T("Enable"))">
+                <button class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success")">@(u.IsActive ? T("Disable") : T("Enable"))</button>
+            </form>
+        </td>
+    </tr>
+}
+</tbody></table>
+}
+</div></div>

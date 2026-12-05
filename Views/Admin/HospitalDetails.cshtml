@@ -1,0 +1,105 @@
+@model AdminHospitalVM
+@{
+    var h = Model.Hospital;
+    ViewData["Title"] = h.Name;
+    var markers = new[] { new { name = h.Name, lat = h.Latitude, lng = h.Longitude, info = h.Address, kind = "hospital" } };
+}
+<div class="page-head">
+    <div><h3>@h.Name <span class="badge bg-@(h.IsVerified ? "success" : "warning") align-middle ms-1">@(h.IsVerified ? T("Active") : T("Suspended"))</span></h3>
+        <p>@T("License {0} · {1}", h.LicenseNumber, (h.Address + (string.IsNullOrEmpty(h.Phone) ? "" : " · " + h.Phone)))</p></div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Hospitals" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> @T("All hospitals")</a>
+        <a asp-action="AddHospitalAdmin" asp-route-id="@h.Id" class="btn btn-outline-secondary"><i class="bi bi-person-plus"></i> @T("Add hospital admin")</a>
+        <a asp-action="DownloadReport" asp-route-id="@h.Id" class="btn btn-danger"><i class="bi bi-file-earmark-excel"></i> @T("Download report")</a>
+        <form asp-action="SetVerified" asp-route-id="@h.Id" asp-route-verified="@(!h.IsVerified)" asp-route-returnTo="details" method="post"
+              data-confirm="@(h.IsVerified ? T("Suspend {0}? Its staff will be signed out and it will disappear from searches.", h.Name) : T("Approve {0}? Its staff will be able to log in.", h.Name))"
+              data-confirm-title="@(h.IsVerified ? T("Suspend hospital") : T("Approve hospital"))" data-confirm-button="@(h.IsVerified ? T("Suspend") : T("Approve"))">
+            <button class="btn @(h.IsVerified ? "btn-outline-danger" : "btn-success")">@(h.IsVerified ? T("Suspend") : T("Approve"))</button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl"><div class="card stat tone-danger"><div class="stat-icon"><i class="bi bi-droplet-fill"></i></div><div><div class="label">@T("Units in stock")</div><div class="value">@Model.TotalUnits</div></div></div></div>
+    <div class="col-6 col-xl"><div class="card stat @(Model.ExpiringSoon > 0 ? "tone-warning" : "tone-success")"><div class="stat-icon"><i class="bi bi-hourglass-split"></i></div><div><div class="label">@T("Expiring soon")</div><div class="value">@Model.ExpiringSoon</div></div></div></div>
+    <div class="col-6 col-xl"><div class="card stat tone-info"><div class="stat-icon"><i class="bi bi-people"></i></div><div><div class="label">@T("Staff accounts")</div><div class="value">@Model.Staff.Count</div></div></div></div>
+    <div class="col-6 col-xl"><div class="card stat tone-success"><div class="stat-icon"><i class="bi bi-heart-pulse-fill"></i></div><div><div class="label">@T("Donations completed")</div><div class="value">@Model.CompletedDonations</div></div></div></div>
+    <div class="col-6 col-xl"><div class="card stat tone-primary"><div class="stat-icon"><i class="bi bi-truck"></i></div><div><div class="label">@T("Caravans")</div><div class="value">@Model.Caravans</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-5"><div class="card h-100"><div class="card-body">
+        <h5>@T("Hospital info")</h5>
+        <dl class="kv">
+            <dt>@T("Name")</dt><dd>@h.Name</dd>
+            <dt>@T("License")</dt><dd>@h.LicenseNumber</dd>
+            <dt>@T("Address")</dt><dd>@h.Address</dd>
+            <dt>@T("Phone")</dt><dd>@(string.IsNullOrEmpty(h.Phone) ? "—" : h.Phone)</dd>
+            <dt>@T("Location")</dt><dd>@h.Latitude.ToString("0.0000"), @h.Longitude.ToString("0.0000")</dd>
+            <dt>@T("Registered")</dt><dd><time data-utc="@h.CreatedAt.Iso()">@h.CreatedAt.ToString("yyyy-MM-dd")</time></dd>
+            <dt>@T("Donors within 50 km")</dt><dd>@Model.DonorsNearby</dd>
+        </dl>
+    </div></div></div>
+    <div class="col-lg-7"><div class="card h-100"><div class="card-body"><div id="map" style="height:260px"></div></div></div></div>
+</div>
+
+<div class="card mb-4"><div class="card-body">
+    <h5>@T("Blood stock")</h5>
+    <partial name="_StockTabs" model="Model.Stock" />
+</div></div>
+
+<div class="card mb-4"><div class="card-body table-responsive">
+    <h5>@T("Staff and accounts")</h5>
+    <table class="table table-hover align-middle"><thead><tr><th>@T("Name")</th><th>@T("Email")</th><th>@T("Role")</th><th>@T("Status")</th></tr></thead><tbody>
+    @foreach (var row in Model.Staff)
+    {
+        <tr><td><b>@row.User.FullName</b></td><td>@row.User.Email</td><td><span class="chip">@row.RolesText</span></td>
+            <td><span class="badge bg-@(row.User.IsActive ? "success" : "secondary")">@(row.User.IsActive ? T("Active") : T("Disabled"))</span></td></tr>
+    }
+    </tbody></table>
+</div></div>
+
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card h-100"><div class="card-body table-responsive">
+        <h5>@T("Recent blood requests")</h5>
+        @if (!Model.Requests.Any()) { <div class="text-muted">@T("No requests yet.")</div> }
+        else
+        {
+            <table class="table align-middle" data-no-search><thead><tr><th>@T("Item")</th><th>@T("Fulfilled")</th><th>@T("Status")</th></tr></thead><tbody>
+            @foreach (var r in Model.Requests)
+            {
+                <tr><td><span class="blood-pill">@T(r.BloodGroup.Label())</span> <span class="small text-muted">@T(r.Component.Label())</span></td><td>@r.FulfilledQuantity / @r.Quantity</td><td><span class="badge bg-@r.Status.Color()">@T(r.Status.Label())</span></td></tr>
+            }
+            </tbody></table>
+        }
+    </div></div></div>
+    <div class="col-lg-6"><div class="card h-100"><div class="card-body table-responsive">
+        <h5>@T("Recent transfers")</h5>
+        @if (!Model.Transfers.Any()) { <div class="text-muted">@T("No transfers yet.")</div> }
+        else
+        {
+            <table class="table align-middle" data-no-search><thead><tr><th>@T("From → To")</th><th>@T("Units")</th><th>@T("Status")</th></tr></thead><tbody>
+            @foreach (var t in Model.Transfers)
+            {
+                <tr><td>@(t.SupplyingHospital!.Name) → @(t.BloodRequest!.Hospital!.Name)</td><td>@t.Quantity</td><td><span class="badge bg-@t.Status.Color()">@T(t.Status)</span></td></tr>
+            }
+            </tbody></table>
+        }
+    </div></div></div>
+</div>
+
+@if (Model.Activity.Any())
+{
+    <div class="card mt-4"><div class="card-body">
+        <h5>@T("Latest activity")</h5>
+        @foreach (var a in Model.Activity)
+        {
+            <div class="timeline-row"><div><b>@a.UserName</b> · @T(a.Action)<div class="small text-muted">@a.Details</div></div>
+                <time class="small text-muted text-nowrap" data-utc="@a.CreatedAt.Iso()">@T("{0} UTC", a.CreatedAt.ToString("g"))</time></div>
+        }
+    </div></div>
+}
+
+@section Scripts {
+    <script>drawMap(@h.Latitude, @h.Longitude, [], { youLabel: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(h.Name)) });</script>
+}

@@ -1,0 +1,27 @@
+@model List<TransferRequest>
+@{ ViewData["Title"] = "Incoming transfers"; var isManager = User.IsInRole(Roles.Manager); var canAct = isManager || User.IsInRole(Roles.Staff); }
+<div class="page-head"><div><h3>@T("Incoming transfer requests")</h3><p>@T("Hospitals asking for blood from your stock. A manager accepts, then staff dispatch.")</p></div></div>
+<div class="card"><div class="card-body table-responsive">
+@if (!Model.Any()) { <div class="empty-state"><i class="bi bi-box-arrow-in-down-left"></i>@T("No incoming requests.")</div> }
+else
+{
+<table class="table table-hover align-middle"><thead><tr><th>@T("Hospital")</th><th>@T("Group")</th><th>@T("Units")</th><th>@T("Distance")</th><th>@T("Status")</th><th></th></tr></thead><tbody>
+@foreach (var t in Model)
+{
+    <tr><td><b>@(t.BloodRequest!.Hospital!.Name)</b></td><td><span class="blood-pill">@T(t.BloodRequest.BloodGroup.Label())</span> <span class="small text-muted">@T(t.BloodRequest.Component.Label())</span></td><td>@t.Quantity</td><td class="dist">@T("{0} km", t.DistanceKm)</td>
+        <td><span class="badge bg-@t.Status.Color()">@T(t.Status)</span></td>
+        <td class="text-end"><div class="d-inline-flex gap-2">
+        @if (t.Status == TransferStatus.Pending && isManager)
+        {
+            <form asp-action="Accept" asp-route-id="@t.Id" method="post"><button class="btn btn-sm btn-success">@T("Accept")</button></form>
+            <form asp-action="Reject" asp-route-id="@t.Id" method="post" data-confirm="@T("Reject this transfer request?")" data-confirm-title="@T("Reject request")" data-confirm-button="@T("Reject")"><button class="btn btn-sm btn-outline-danger">@T("Reject")</button></form>
+        }
+        @if (t.Status == TransferStatus.Accepted && canAct)
+        {
+            <form asp-action="Dispatch" asp-route-id="@t.Id" method="post"><button class="btn btn-sm btn-primary">@T("Dispatch")</button></form>
+        }
+        </div></td></tr>
+}
+</tbody></table>
+}
+</div></div>
